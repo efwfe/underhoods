@@ -1,0 +1,65 @@
+# 分析与复核用的 agent 配置。
+#
+# 支持通过 preset 快速切换主流 agent，也支持完全自定义的 command + args。
+# 内置 preset：claude、codex、gemini、opencode、pi、custom
+# 可选字段：
+#   preset: 预设名（省略时按 command/args 原样执行，兼容旧配置）
+#   model: 传给 agent 的模型名（如 --model <name>）
+#   extra_args: 追加到参数末尾的额外参数列表
+#   prompt_via: 提示词传入方式，可选 stdin（默认）、arg、file
+#   env_remove: 启动前清理的环境变量列表
+# 占位符：{repo} 替换为代码目录，{work} 替换为草稿区，{prompt_file} 替换为提示词文件。
+# 默认只允许读文件和写草稿，不能执行命令或联网。
+agent:
+  preset: claude
+  command: claude
+  timeout_minutes: 60       # 单次调用的时限
+  retries: 2                # 遇到限流或网络故障时的重试次数
+  retry_wait_seconds: 30    # 第一次重试前的等待，之后每次加倍
+  args:
+    - -p
+    - --output-format        # 以 json 输出，才能记录用量
+    - json
+    - --safe-mode
+    - --restricted
+    - --strict-mcp-config
+    - --no-session-persistence
+    - --permission-mode
+    - acceptEdits
+    - --tools
+    - Read,Glob,Grep,Write,Edit
+    - --add-dir
+    - "{repo}"
+
+# 其他 preset 示例（按需取消注释并替换 agent 段）：
+#
+# agent:
+#   preset: codex
+#   # model: o3
+#
+# agent:
+#   preset: gemini
+#   # model: gemini-2.5-pro
+#
+# agent:
+#   preset: opencode
+#   # model: anthropic/claude-sonnet-4
+#
+# agent:
+#   preset: pi
+#   # model: anthropic/claude-sonnet-4
+#
+# agent:
+#   preset: custom
+#   command: my-agent
+#   prompt_via: file          # stdin | arg | file
+#   args:
+#     - --repo
+#     - "{repo}"
+#     - --prompt
+#     - "{prompt_file}"
+
+# 复核默认用同一个 agent。换一个模型更容易发现问题：去掉注释，写法与 agent 相同。
+# reviewer:
+#   preset: codex
+#   # model: o3

@@ -1,0 +1,346 @@
+# 可增长的词表；规则见 protocol/SPEC.md 第 8 节。
+# 没有对应 problem 记录的条目是待分析的问题。domains 决定分析某领域的项目时推荐哪些问题。
+- id: control-loop-termination
+  name: 控制循环与终止
+  status: accepted
+  aliases: []
+  domains:
+  - ai-agent
+- id: orchestration-control-flow
+  name: 编排与控制流
+  status: proposed
+  aliases: []
+  domains:
+  - ai-agent
+  - workflow-orchestration
+- id: state-persistence
+  name: 状态与持久化
+  status: accepted
+  aliases: []
+  domains:
+  - ai-agent
+  - workflow-orchestration
+- id: context-management
+  name: 上下文管理
+  status: proposed
+  aliases: []
+  domains:
+  - ai-agent
+  - rag-memory
+- id: long-term-memory
+  name: 长期记忆
+  status: proposed
+  aliases: []
+  domains:
+  - ai-agent
+  - rag-memory
+- id: tool-definition-execution
+  name: 工具定义与执行
+  status: proposed
+  aliases: []
+  domains:
+  - ai-agent
+- id: multi-agent-collaboration
+  name: 多 agent 协作
+  status: accepted
+  aliases: []
+  domains:
+  - ai-agent
+- id: human-in-the-loop
+  name: 人工介入
+  status: proposed
+  aliases: []
+  domains:
+  - ai-agent
+- id: error-recovery
+  name: 错误恢复
+  status: proposed
+  aliases: []
+  domains:
+  - ai-agent
+  - workflow-orchestration
+- id: sandbox-permissions
+  name: 沙箱与权限
+  status: proposed
+  aliases: []
+  domains:
+  - ai-agent
+  - security
+- id: observability
+  name: 可观测性
+  status: proposed
+  aliases: []
+  domains:
+  - ai-agent
+  - observability
+- id: evaluation
+  name: 评测
+  status: proposed
+  aliases: []
+  domains:
+  - ai-agent
+- id: model-abstraction
+  name: 模型抽象层
+  status: proposed
+  aliases: []
+  domains:
+  - ai-agent
+  - llm-infra
+- id: chunking-indexing
+  name: 切分与建索引
+  status: proposed
+  aliases: []
+  domains:
+  - rag-memory
+- id: retrieval-ranking
+  name: 召回与排序
+  status: proposed
+  aliases: []
+  domains:
+  - rag-memory
+- id: request-batching
+  name: 请求批处理与调度
+  status: proposed
+  aliases: []
+  domains:
+  - llm-infra
+- id: gpu-memory-management
+  name: 显存管理
+  status: proposed
+  aliases: []
+  domains:
+  - llm-infra
+- id: storage-layout
+  name: 存储结构
+  status: proposed
+  aliases: []
+  domains:
+  - database
+- id: concurrency-control
+  name: 并发控制
+  status: proposed
+  aliases: []
+  domains:
+  - database
+- id: durability-recovery
+  name: 持久性与崩溃恢复
+  status: proposed
+  aliases: []
+  domains:
+  - database
+- id: replication-consistency
+  name: 复制与一致性
+  status: proposed
+  aliases: []
+  domains:
+  - database
+- id: query-execution
+  name: 查询执行
+  status: proposed
+  aliases: []
+  domains:
+  - database
+- id: delivery-semantics
+  name: 投递语义
+  status: proposed
+  aliases: []
+  domains:
+  - messaging-streaming
+- id: ordering-partitioning
+  name: 顺序与分区
+  status: proposed
+  aliases: []
+  domains:
+  - messaging-streaming
+- id: backpressure
+  name: 背压
+  status: proposed
+  aliases: []
+  domains:
+  - messaging-streaming
+- id: task-scheduling
+  name: 任务调度与分派
+  status: proposed
+  aliases: []
+  domains:
+  - workflow-orchestration
+- id: retry-idempotency
+  name: 重试与幂等
+  status: proposed
+  aliases: []
+  domains:
+  - workflow-orchestration
+- id: incremental-processing
+  name: 增量处理
+  status: proposed
+  aliases: []
+  domains:
+  - data-engineering
+- id: schema-evolution
+  name: 结构演进
+  status: proposed
+  aliases: []
+  domains:
+  - data-engineering
+- id: desired-state-reconciliation
+  name: 期望状态与收敛
+  status: proposed
+  aliases: []
+  domains:
+  - cloud-infra
+- id: resource-scheduling
+  name: 资源调度
+  status: proposed
+  aliases: []
+  domains:
+  - cloud-infra
+- id: isolation-boundary
+  name: 隔离边界
+  status: proposed
+  aliases: []
+  domains:
+  - cloud-infra
+- id: connection-management
+  name: 连接管理
+  status: proposed
+  aliases: []
+  domains:
+  - networking
+- id: dynamic-configuration
+  name: 动态配置
+  status: proposed
+  aliases: []
+  domains:
+  - networking
+- id: traffic-routing
+  name: 流量路由
+  status: proposed
+  aliases: []
+  domains:
+  - networking
+- id: telemetry-collection
+  name: 遥测采集
+  status: proposed
+  aliases: []
+  domains:
+  - observability
+- id: high-cardinality
+  name: 高基数数据
+  status: proposed
+  aliases: []
+  domains:
+  - observability
+- id: trust-model
+  name: 信任模型
+  status: proposed
+  aliases: []
+  domains:
+  - security
+- id: policy-evaluation
+  name: 策略判定
+  status: proposed
+  aliases: []
+  domains:
+  - security
+- id: reactivity-model
+  name: 响应式更新模型
+  status: proposed
+  aliases: []
+  domains:
+  - web-frontend
+- id: state-ownership
+  name: 状态归属
+  status: proposed
+  aliases: []
+  domains:
+  - web-frontend
+- id: rendering-strategy
+  name: 渲染策略
+  status: proposed
+  aliases: []
+  domains:
+  - web-frontend
+- id: component-composition
+  name: 组件组合
+  status: proposed
+  aliases: []
+  domains:
+  - web-frontend
+- id: request-lifecycle
+  name: 请求生命周期与中间件
+  status: proposed
+  aliases: []
+  domains:
+  - web-backend
+- id: dependency-injection
+  name: 依赖注入
+  status: proposed
+  aliases: []
+  domains:
+  - web-backend
+- id: data-validation
+  name: 数据校验
+  status: proposed
+  aliases: []
+  domains:
+  - web-backend
+- id: plugin-architecture
+  name: 插件架构
+  status: proposed
+  aliases: []
+  domains:
+  - developer-tools
+- id: incremental-build
+  name: 增量计算与缓存
+  status: proposed
+  aliases: []
+  domains:
+  - developer-tools
+- id: configuration-model
+  name: 配置模型
+  status: proposed
+  aliases: []
+  domains:
+  - developer-tools
+- id: memory-management
+  name: 内存管理
+  status: proposed
+  aliases: []
+  domains:
+  - language-runtime
+- id: concurrency-model
+  name: 并发模型
+  status: proposed
+  aliases: []
+  domains:
+  - language-runtime
+- id: compilation-pipeline
+  name: 编译流程
+  status: proposed
+  aliases: []
+  domains:
+  - language-runtime
+- id: platform-bridging
+  name: 跨平台桥接
+  status: proposed
+  aliases: []
+  domains:
+  - mobile-desktop
+- id: offline-sync
+  name: 离线与同步
+  status: proposed
+  aliases: []
+  domains:
+  - mobile-desktop
+- id: entity-model
+  name: 实体组织方式
+  status: proposed
+  aliases: []
+  domains:
+  - game-graphics
+- id: frame-loop
+  name: 帧循环与时间步
+  status: proposed
+  aliases: []
+  domains:
+  - game-graphics

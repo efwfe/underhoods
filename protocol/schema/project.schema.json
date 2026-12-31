@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "project.schema.json",
+  "title": "项目与它的心智模型",
+  "type": "object",
+  "required": [
+    "type",
+    "id",
+    "protocol_version",
+    "name",
+    "repo",
+    "commit",
+    "analyzed_on",
+    "lineage",
+    "depth",
+    "scope",
+    "metaphor",
+    "concepts",
+    "invariants",
+    "control",
+    "non_goals",
+    "breakdowns",
+    "evidence"
+  ],
+  "properties": {
+    "type": {
+      "const": "project"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "protocol_version": {
+      "type": "string",
+      "pattern": "^0\\.1\\.\\d+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repo": {
+      "type": "string",
+      "pattern": "^https://github\\.com/[^/]+/[^/]+$"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "analyzed_on": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "lineage": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "谱系；同源项目取相同值"
+    },
+    "depth": {
+      "enum": [
+        "full",
+        "partial"
+      ],
+      "description": "full 表示已追踪端到端主路径并完成复述测试"
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "included",
+        "excluded"
+      ],
+      "properties": {
+        "included": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "metaphor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "一句话核心隐喻"
+    },
+    "concepts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "meaning"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "rule",
+          "evidence"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^e[0-9]+$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "control": {
+      "type": "object",
+      "required": [
+        "framework",
+        "developer",
+        "model"
+      ],
+      "properties": {
+        "framework": {
+          "type": "string",
+          "minLength": 1
+        },
+        "developer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "description": "控制权：谁决定什么"
+    },
+    "non_goals": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "breakdowns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "心智模型在哪里失效"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "level",
+          "supports"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^e[0-9]+$"
+          },
+          "level": {
+            "enum": [
+              "code",
+              "doc",
+              "history",
+              "inference"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "supports": {
+            "type": "string",
+            "minLength": 1,
+            "description": "这条证据具体证明了什么"
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accessed": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "closed",
+              "merged",
+              "n/a"
+            ]
+          }
+        },
+        "patternProperties": {
+          "^x-": {}
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "level": {
+                  "const": "code"
+                }
+              },
+              "required": [
+                "level"
+              ]
+            },
+            "then": {
+              "required": [
+                "url"
+              ],
+              "properties": {
+                "url": {
+                  "pattern": "^https://github\\.com/[^/]+/[^/]+/blob/[0-9a-f]{40}/.+#L\\d+(-L\\d+)?$"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "level": {
+                  "const": "doc"
+                }
+              },
+              "required": [
+                "level"
+              ]
+            },
+            "then": {
+              "required": [
+                "url"
+              ],
+              "properties": {
+                "url": {
+                  "pattern": "^https://github\\.com/[^/]+/[^/]+/blob/[0-9a-f]{40}/.+"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "level": {
+                  "const": "history"
+                }
+              },
+              "required": [
+                "level"
+              ]
+            },
+            "then": {
+              "required": [
+                "url",
+                "accessed",
+                "state"
+              ],
+              "properties": {
+                "url": {
+                  "pattern": "^https://github\\.com/[^/]+/[^/]+/(issues|pull|discussions|commit)/.+"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "level": {
+                  "const": "inference"
+                }
+              },
+              "required": [
+                "level"
+              ]
+            },
+            "then": {
+              "required": [
+                "basis"
+              ],
+              "properties": {}
+            }
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "uniqueItems": true
+    }
+  },
+  "patternProperties": {
+    "^x-": {}
+  },
+  "additionalProperties": false
+}

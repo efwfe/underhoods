@@ -1,0 +1,13 @@
+id: "langgraph"
+repo: "https://github.com/langchain-ai/langgraph"
+description: "Build resilient agents."
+language: "Python"
+license: "MIT"
+stars: 46993
+archived: false
+topics: ["agents", "ai", "ai-agents", "chatgpt", "deepagents", "enterprise", "framework", "gemini", "generative-ai", "langchain", "langgraph", "llm", "multiagent", "open-source", "openai", "pydantic", "python", "rag"]
+domains: ["ai-agent"]
+manual_domains: false
+commit: "8f0eb9294b76c888c3b7398aedda3daa03ac055e"
+added_on: "2026-12-30"
+updated_on: "2026-12-30"

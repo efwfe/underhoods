@@ -1,0 +1,13 @@
+id: "smolagents"
+repo: "https://github.com/huggingface/smolagents"
+description: "🤗 smolagents: a barebones library for agents that think in code."
+language: "Python"
+license: "Apache-2.0"
+stars: 31047
+archived: false
+topics: []
+domains: ["ai-agent"]
+manual_domains: false
+commit: "e31bf18292d54d7708759a6b026f88f7cf06b6cc"
+added_on: "2026-12-30"
+updated_on: "2026-12-30"

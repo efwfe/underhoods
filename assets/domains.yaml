@@ -1,0 +1,71 @@
+# 领域分类规则。可以直接修改；改完执行 `unders classify --all` 重新分类。
+# topics：与 GitHub 标签完全匹配，每个 3 分。
+# keywords：在项目名和描述中按整词匹配，每个 1 分；前两者都没有命中时，才查 README 开头。
+- id: ai-agent
+  name: AI Agent
+  topics: [agent, agents, ai-agent, ai-agents, agentic, agentic-ai, agent-framework, multi-agent, multiagent, multi-agent-systems, llm-agent, autonomous-agents, langgraph, mcp, model-context-protocol]
+  keywords: [agent, agents, agentic, multi-agent, 智能体]
+- id: rag-memory
+  name: 检索与记忆
+  topics: [rag, retrieval-augmented-generation, vector-database, vector-databases, vector-search, embeddings, semantic-search, long-term-memory, llm-memory, knowledge-graph]
+  keywords: [rag, retrieval, embedding, embeddings, vector, 检索, 向量]
+- id: llm-infra
+  name: 模型训练与推理
+  topics: [llm-inference, inference, llm-serving, model-serving, llmops, fine-tuning, deep-learning, machine-learning, pytorch, transformers, quantization, gpu, cuda, neural-network]
+  keywords: [inference, serving, training, fine-tuning, transformers, deep learning, machine learning, neural, 推理, 训练]
+- id: database
+  name: 数据库与存储
+  topics: [database, databases, sql, nosql, key-value, key-value-store, kv-store, storage, storage-engine, time-series, timeseries-database, postgresql, sqlite, olap, in-memory-database, cache, caching, distributed-database]
+  keywords: [database, databases, sql, storage engine, key-value, datastore, olap, cache, 数据库, 存储]
+- id: messaging-streaming
+  name: 消息与流处理
+  topics: [message-queue, message-broker, messaging, streaming, stream-processing, event-streaming, event-driven, kafka, pubsub, mqtt, nats]
+  keywords: [message queue, message broker, streaming, event streaming, pub/sub, 消息队列, 流处理]
+- id: workflow-orchestration
+  name: 工作流与调度
+  topics: [workflow, workflows, workflow-engine, workflow-automation, orchestration, scheduler, job-scheduler, durable-execution, task-queue, automation, dag]
+  keywords: [workflow, workflows, orchestration, scheduler, durable execution, task queue, 工作流, 调度]
+- id: data-engineering
+  name: 数据工程
+  topics: [data-engineering, etl, elt, data-pipeline, data-pipelines, big-data, dataframe, data-science, data-analysis, analytics, spark, business-intelligence, bi]
+  keywords: [etl, data pipeline, dataframe, analytics, business intelligence, 数据分析, 数据管道]
+- id: cloud-infra
+  name: 云与基础设施
+  topics: [kubernetes, k8s, docker, containers, container, devops, infrastructure-as-code, terraform, serverless, cloud-native, ci-cd, deployment, service-mesh]
+  keywords: [kubernetes, container, containers, infrastructure, deployment, devops, 容器, 部署]
+- id: networking
+  name: 网络与网关
+  topics: [proxy, reverse-proxy, api-gateway, load-balancer, networking, network, vpn, dns, http-server, http2, http3, quic, tunnel, web-server]
+  keywords: [proxy, gateway, load balancer, networking, web server, vpn, dns, tunnel, 网关, 代理]
+- id: observability
+  name: 可观测性
+  topics: [observability, monitoring, metrics, tracing, logging, opentelemetry, prometheus, apm, alerting]
+  keywords: [observability, monitoring, metrics, tracing, logging, 监控]
+- id: security
+  name: 安全
+  topics: [security, authentication, authorization, oauth2, oidc, cryptography, encryption, vulnerability-scanners, security-tools, secrets-management, iam, sandbox]
+  keywords: [security, authentication, authorization, encryption, vulnerability, sandbox, 安全, 认证]
+- id: web-frontend
+  name: 前端与界面
+  topics: [frontend, ui, react, reactjs, vue, vuejs, svelte, angular, css, component-library, ui-components, design-system, state-management, nextjs, tailwindcss, editor]
+  keywords: [ui, user interface, user interfaces, frontend, front-end, react, components, css, 前端, 组件]
+- id: web-backend
+  name: 后端框架
+  topics: [backend, web-framework, rest-api, api, graphql, grpc, microservices, orm, asgi, rpc, server]
+  keywords: [web framework, backend, rest api, graphql, rpc, microservices, orm, 后端]
+- id: developer-tools
+  name: 开发工具
+  topics: [cli, command-line, command-line-tool, developer-tools, devtools, terminal, tui, linter, formatter, build-tool, bundler, package-manager, testing, testing-tools, debugger, ide, code-generation]
+  keywords: [cli, command-line, command line, terminal, linter, formatter, bundler, build tool, package manager, testing, 命令行]
+- id: language-runtime
+  name: 语言与运行时
+  topics: [programming-language, compiler, interpreter, runtime, virtual-machine, wasm, webassembly, jit, parser, llvm, async-runtime, garbage-collector]
+  keywords: [compiler, interpreter, programming language, runtime, webassembly, parser, 编译器, 运行时]
+- id: mobile-desktop
+  name: 移动与桌面
+  topics: [android, ios, flutter, react-native, mobile, electron, desktop, desktop-app, cross-platform, tauri, swiftui]
+  keywords: [android, ios, mobile, desktop, cross-platform, 移动端, 桌面]
+- id: game-graphics
+  name: 游戏与图形
+  topics: [game-engine, gamedev, game-development, graphics, rendering, 3d, opengl, vulkan, webgl, webgpu, unity, physics-engine]
+  keywords: [game, game engine, rendering, graphics, 3d, physics, 游戏, 渲染]

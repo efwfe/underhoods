@@ -1,0 +1,19 @@
+[package]
+name = "unders"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+description = "收集、分类并分析 GitHub 项目设计的命令行工具"
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+clap = { version = "4", features = ["derive"] }
+ctrlc = { version = "3", features = ["termination"] }
+include_dir = "0.7"
+jsonschema = { version = "0.30", default-features = false }
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml_ng = "0.10"
+ureq = { version = "2", features = ["json"] }
