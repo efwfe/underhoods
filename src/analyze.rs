@@ -226,7 +226,7 @@ fn validate(
     if !take.iter().any(|r| r.kind == "decision") {
         errs.push("没有写出任何 decision".into());
     }
-    // 只报告与这次分析有关的问题，历史遗留问题交给 unders check。
+    // 只报告与这次分析有关的问题，历史遗留问题交给 uh check。
     let mine: BTreeSet<String> = take
         .iter()
         .map(|r| {
@@ -562,7 +562,7 @@ pub fn run(home: &Home, id: &str, opt: &Options) -> Result<Vec<String>> {
     let problems = match opt.mode {
         Mode::Analyze => pick_problems(home, e, &records, &opt.problems)?,
         Mode::Review if status != "analyzed" => {
-            bail!("没有可复核的分析（状态：{status}）。先执行 unders analyze {id}")
+            bail!("没有可复核的分析（状态：{status}）。先执行 uh analyze {id}")
         }
         Mode::Review => records
             .iter()

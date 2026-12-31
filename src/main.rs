@@ -1,4 +1,4 @@
-//! unders：收集、分类并分析 GitHub 项目的设计。
+//! underhoods (uh)：收集、分类并分析 GitHub 项目的设计。
 mod agent;
 mod analyze;
 mod check;
@@ -294,7 +294,7 @@ fn already(home: &Home, e: &Entry, manual: &[String], note: &str) -> Result<Entr
         eprintln!("补下载代码 {}", e.full_name());
         github::checkout(e.full_name(), &dir, Some(&e.commit))?;
     }
-    println!("已收集过：{}{note}（用 unders update {} 更新）", e.id, e.id);
+    println!("已收集过：{}{note}（用 uh update {} 更新）", e.id, e.id);
     if manual.is_empty() {
         return Ok(e.clone());
     }
@@ -422,7 +422,7 @@ fn print_domains(e: &Entry, hits: &[domain::Hit]) {
     }
     if e.domains == [domain::NONE] {
         println!(
-            "  没有匹配的规则。可以手动指定：unders classify {} --set <领域>",
+            "  没有匹配的规则。可以手动指定：uh classify {} --set <领域>",
             e.id
         );
     }
@@ -452,7 +452,7 @@ fn run_analysis(home: &Home, ids: &[String], opt: &Options, synthesize: bool) ->
             run_synthesis(home, &todo, opt.jobs, opt.review, opt.fresh)?;
         } else {
             println!(
-                "这些问题有了新的决策，可以综合：unders synthesize {}",
+                "这些问题有了新的决策，可以综合：uh synthesize {}",
                 todo.join(" ")
             );
         }
@@ -489,7 +489,7 @@ fn print_kin(home: &Home, ids: &[String]) -> Result<()> {
     for (a, b, why) in lineage::hints(home, &home.entries()?, &records) {
         if analyzed(&a) && analyzed(&b) && (ids.is_empty() || ids.contains(&a) || ids.contains(&b))
         {
-            println!("提醒：{a} 与 {b} 可能同源（{why}），目前按两个独立样本计算。若确认同源：unders lineage {a} {}", lineage::of(&b, &records));
+            println!("提醒：{a} 与 {b} 可能同源（{why}），目前按两个独立样本计算。若确认同源：uh lineage {a} {}", lineage::of(&b, &records));
         }
     }
     Ok(())
@@ -544,7 +544,7 @@ fn run(cmd: Cmd) -> Result<()> {
                     }
                 }
                 if !todo.is_empty() {
-                    println!("下一步：unders analyze {}", todo.join(" "));
+                    println!("下一步：uh analyze {}", todo.join(" "));
                 }
             }
             if failed > 0 {
@@ -824,7 +824,7 @@ fn run(cmd: Cmd) -> Result<()> {
                 println!("{} 已更新到 {}", e.id, e.commit);
             }
             if stats::status(&e, &home.records()?) == "stale" {
-                println!("已有分析针对旧版本。重新分析：unders analyze {}", e.id);
+                println!("已有分析针对旧版本。重新分析：uh analyze {}", e.id);
             }
         }
         Cmd::Remove { project } => {
@@ -883,11 +883,11 @@ fn run(cmd: Cmd) -> Result<()> {
                 );
             }
             if raw > 0 {
-                println!("另有 {raw} 条决策没有独立复核，可执行 unders review --pending");
+                println!("另有 {raw} 条决策没有独立复核，可执行 uh review --pending");
             }
             if !todo.is_empty() {
                 println!(
-                    "{} 个问题有未综合的决策，可执行 unders synthesize --pending",
+                    "{} 个问题有未综合的决策，可执行 uh synthesize --pending",
                     todo.len()
                 );
             }
@@ -949,7 +949,7 @@ fn run(cmd: Cmd) -> Result<()> {
             } else if install {
                 let updated = mcp::install_config(&home, &target)?;
                 if updated.is_empty() {
-                    println!("未探测到可自动配置的 agent 目录；可用 unders mcp --print-config 手动配置");
+                    println!("未探测到可自动配置的 agent 目录；可用 uh mcp --print-config 手动配置");
                 } else {
                     for p in updated {
                         println!("已写入 MCP 配置：{}", p.display());
@@ -1017,7 +1017,7 @@ pub(crate) fn show_data(home: &Home, id: &str) -> Result<Value> {
     let key = entry.as_ref().map_or(id, |e| e.id.as_str());
     let rec = records.iter().find(|r| r.id() == key);
     if rec.is_none() && entry.is_none() {
-        bail!("没有找到 {id}。可以用 unders search 查找");
+        bail!("没有找到 {id}。可以用 uh search 查找");
     }
     let decisions: Vec<&str> = records
         .iter()
@@ -1054,7 +1054,7 @@ fn show(home: &Home, id: &str, as_json: bool) -> Result<()> {
     let key = entry.as_ref().map_or(id, |e| e.id.as_str());
     let rec = records.iter().find(|r| r.id() == key);
     if rec.is_none() && entry.is_none() {
-        bail!("没有找到 {id}。可以用 unders search 查找");
+        bail!("没有找到 {id}。可以用 uh search 查找");
     }
     let decisions: Vec<&str> = records
         .iter()

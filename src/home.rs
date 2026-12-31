@@ -1,4 +1,4 @@
-//! 数据目录 `~/.unders` 的布局、初始化与文件读写。
+//! 数据目录 `~/.underhoods` 的布局、初始化与文件读写。
 use anyhow::{bail, Context, Result};
 use include_dir::{include_dir, Dir};
 use serde::{Deserialize, Serialize};
@@ -77,7 +77,7 @@ pub struct Entry {
     /// 用户手动指定过领域，自动分类不再覆盖。
     #[serde(default)]
     pub manual_domains: bool,
-    /// 用户用 `unders lineage` 指定的谱系，重新分析时不会被覆盖。
+    /// 用户用 `uh lineage` 指定的谱系，重新分析时不会被覆盖。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lineage: Option<String>,
     /// fork 的最初来源，`owner/repo`。
@@ -229,7 +229,7 @@ impl Home {
         }
         let f = self.lock_file(&format!("{kind}-{id}"))?;
         if f.try_lock().is_err() {
-            bail!("{id} 正在被另一个 unders 任务使用");
+            bail!("{id} 正在被另一个 uh 任务使用");
         }
         Ok(f)
     }
@@ -334,7 +334,7 @@ impl Home {
                         .as_ref()
                         .is_some_and(|n| n.eq_ignore_ascii_case(e.full_name()))
             })
-            .with_context(|| format!("没有收集过 {key}。先执行：unders add <GitHub 地址>"))
+            .with_context(|| format!("没有收集过 {key}。先执行：uh add <GitHub 地址>"))
     }
 
     pub fn save(&self, e: &Entry) -> Result<()> {

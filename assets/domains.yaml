@@ -1,4 +1,4 @@
-# 领域分类规则。可以直接修改；改完执行 `unders classify --all` 重新分类。
+# 领域分类规则。可以直接修改；改完执行 `uh classify --all` 重新分类。
 # topics：与 GitHub 标签完全匹配，每个 3 分。
 # keywords：在项目名和描述中按整词匹配，每个 1 分；前两者都没有命中时，才查 README 开头。
 - id: ai-agent

@@ -49,7 +49,7 @@ pub fn run(home: &Home, records: &[Record]) -> Result<Report> {
             .root
             .join(format!("protocol/schema/{kind}.schema.json"));
         let text = std::fs::read_to_string(&p)
-            .with_context(|| format!("无法读取 {}，可执行 unders init --refresh", p.display()))?;
+            .with_context(|| format!("无法读取 {}，可执行 uh init --refresh", p.display()))?;
         let schema: Value = serde_json::from_str(&text)?;
         let v = jsonschema::validator_for(&schema)
             .map_err(|e| anyhow::anyhow!("schema 无效 {}：{e}", p.display()))?;

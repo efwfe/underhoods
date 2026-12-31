@@ -598,8 +598,8 @@ fn same_project_cannot_be_analyzed_twice_at_once() {
         }
         assert!(e
             .fail(&["analyze", "widget", "--problem", P])
-            .contains("另一个 unders"));
-        assert!(e.fail(&["remove", "widget"]).contains("另一个 unders"));
+            .contains("另一个 uh"));
+        assert!(e.fail(&["remove", "widget"]).contains("另一个 uh"));
         first.join().unwrap();
     });
     assert_eq!(e.json(&["show", "widget", "--json"])["status"], "analyzed");
@@ -965,7 +965,7 @@ fn analysis_can_chain_into_synthesis() {
     e.ok(&["add", "acme/widget", "other/widget"]);
     assert!(e
         .ok(&["analyze", "widget", "--problem", P])
-        .contains(&format!("unders synthesize {P}")));
+        .contains(&format!("uh synthesize {P}")));
     e.ok(&["analyze", "other-widget", "--problem", P, "--synthesize"]);
     assert_eq!(e.calls(), "analyze review analyze review synth");
     assert!(!e

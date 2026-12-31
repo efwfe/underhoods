@@ -528,7 +528,7 @@ fn alias(home: &Home, merges: &[Merge]) -> Result<()> {
         let into = list
             .iter_mut()
             .find(|x| x["id"] == m.into.as_str())
-            .with_context(|| format!("词表里没有 {}，先执行 unders rebuild", m.into))?;
+            .with_context(|| format!("词表里没有 {}，先执行 uh rebuild", m.into))?;
         let mut all: Vec<Value> = items(&into["aliases"]).cloned().collect();
         for a in [&old["id"], &old["name"]]
             .into_iter()

@@ -1,4 +1,4 @@
-//! 跨 Agent Skill 分发：以 `~/.agents/skills/unders/SKILL.md` 为单一真实来源（SSOT），
+//! 跨 Agent Skill 分发：以 `~/.agents/skills/underhoods/SKILL.md` 为单一真实来源（SSOT），
 //! 自动探测本机已安装的 agent 目录并建立软链（不支持时回退为复制）。
 use crate::home::{write_atomic, Home};
 use anyhow::{bail, Context, Result};
@@ -125,9 +125,9 @@ fn validate_targets(targets: &[String]) -> Result<()> {
 }
 
 /// 安装 skill。
-/// - `targets` 与 `custom_dirs` 都为空：写 SSOT `~/.agents/skills/unders/SKILL.md`，并同步到本机探测到的 agent 目录。
+/// - `targets` 与 `custom_dirs` 都为空：写 SSOT `~/.agents/skills/underhoods/SKILL.md`，并同步到本机探测到的 agent 目录。
 /// - 指定 `targets`：按指定目标（支持 `all`）写入；若包含非 `agents` 目标，仍确保 SSOT 存在以便软链。
-/// - 指定 `custom_dirs`：写入 `<dir>/unders/SKILL.md`（适合任意自定义 agent）。
+/// - 指定 `custom_dirs`：写入 `<dir>/underhoods/SKILL.md`（适合任意自定义 agent）。
 pub fn install(
     home: &Home,
     targets: &[String],

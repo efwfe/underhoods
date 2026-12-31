@@ -185,7 +185,7 @@ fn update_consensus(p: &Record, fs_: &[Facet]) -> Result<()> {
 
 pub fn write_vocab(path: &std::path::Path, list: &Value) -> Result<()> {
     const HEAD: &str =
-        "# 可增长的词表；规则见 protocol/SPEC.md 第 8 节。状态由 unders rebuild 更新。\n";
+        "# 可增长的词表；规则见 protocol/SPEC.md 第 8 节。状态由 uh rebuild 更新。\n";
     write_atomic(path, &format!("{HEAD}{}", serde_yaml_ng::to_string(list)?))
 }
 
@@ -299,7 +299,7 @@ pub fn rebuild(home: &Home) -> Result<()> {
 
     let views = home.knowledge().join("views");
     const NOTE: &str =
-        "> 由 `unders rebuild` 生成，不要手改；不一致时以 `knowledge/decisions/` 为准。\n";
+        "> 由 `uh rebuild` 生成，不要手改；不一致时以 `knowledge/decisions/` 为准。\n";
     let support = |c: &Value| match s(&c["support"]) {
         "default" => "默认",
         "opt-in" => "可选",
@@ -519,7 +519,7 @@ pub fn rebuild(home: &Home) -> Result<()> {
         Value::Object(m)
     };
     let index = json!({
-        "note": "由 unders rebuild 生成。用法见 AGENTS.md",
+        "note": "由 uh rebuild 生成。用法见 AGENTS.md",
         "domains": domains.iter().map(|d| json!({"id": d.id, "name": d.name,
             "projects": entries.iter().filter(|e| e.domains.contains(&d.id)).map(|e| &e.id).collect::<Vec<_>>()}))
             .filter(|d| d["projects"] != json!([])).collect::<Vec<_>>(),

@@ -89,7 +89,7 @@ pub fn run_setup(
     if install_mcp {
         let updated = mcp::install_config(home, &[])?;
         if updated.is_empty() {
-            println!("未探测到支持自动配置 MCP 的 agent 目录；可用 unders mcp --print-config 手动配置");
+            println!("未探测到支持自动配置 MCP 的 agent 目录；可用 uh mcp --print-config 手动配置");
         } else {
             for p in updated {
                 println!("已写入 MCP 配置：{}", p.display());
