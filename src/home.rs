@@ -236,12 +236,21 @@ impl Home {
 
     /// 打开数据目录；首次使用时自动创建。
     pub fn open() -> Result<Home> {
-        let root = match env::var_os("UNDERS_HOME") {
+        let root = match env::var_os("UNDERHOODS_HOME").or_else(|| env::var_os("UNDERS_HOME")) {
             Some(p) if !p.is_empty() => PathBuf::from(p),
-            _ => PathBuf::from(env::var_os("HOME").context("没有设置 HOME")?).join(".unders"),
+            _ => {
+                let user = PathBuf::from(env::var_os("HOME").context("没有设置 HOME")?);
+                let next = user.join(".underhoods");
+                let legacy = user.join(".unders");
+                if !next.exists() && legacy.exists() {
+                    legacy
+                } else {
+                    next
+                }
+            }
         };
         if !root.is_absolute() {
-            bail!("UNDERS_HOME 必须是绝对路径");
+            bail!("UNDERHOODS_HOME 必须是绝对路径");
         }
         let home = Home { root };
         if !home.root.join("config.yaml").exists() {

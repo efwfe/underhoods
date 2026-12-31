@@ -110,7 +110,7 @@ fn env() -> Env {
 
 impl Env {
     fn run(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_unders"))
+        Command::new(env!("CARGO_BIN_EXE_uh"))
             .args(args)
             .env("HOME", self.dir.join("user"))
             .env("UNDERS_HOME", self.home())
@@ -439,31 +439,31 @@ fn refresh_keeps_user_data_and_skill_installs() {
     fs::create_dir_all(e.dir.join("user/.codex")).unwrap();
     fs::create_dir_all(e.dir.join("user/.pi")).unwrap();
     e.ok(&["install-skill"]);
-    let ssot = e.dir.join("user/.agents/skills/unders/SKILL.md");
+    let ssot = e.dir.join("user/.agents/skills/underhoods/SKILL.md");
     assert!(ssot.is_file());
-    assert!(e.dir.join("user/.claude/skills/unders/SKILL.md").exists());
-    assert!(e.dir.join("user/.codex/skills/unders/SKILL.md").exists());
-    assert!(e.dir.join("user/.pi/agent/skills/unders/SKILL.md").exists());
-    assert!(!e.dir.join("user/.cursor/skills/unders/SKILL.md").exists());
+    assert!(e.dir.join("user/.claude/skills/underhoods/SKILL.md").exists());
+    assert!(e.dir.join("user/.codex/skills/underhoods/SKILL.md").exists());
+    assert!(e.dir.join("user/.pi/agent/skills/underhoods/SKILL.md").exists());
+    assert!(!e.dir.join("user/.cursor/skills/underhoods/SKILL.md").exists());
     #[cfg(unix)]
-    assert!(fs::symlink_metadata(e.dir.join("user/.pi/agent/skills/unders/SKILL.md"))
+    assert!(fs::symlink_metadata(e.dir.join("user/.pi/agent/skills/underhoods/SKILL.md"))
         .unwrap()
         .file_type()
         .is_symlink());
     #[cfg(unix)]
-    assert!(fs::symlink_metadata(e.dir.join("user/.claude/skills/unders/SKILL.md"))
+    assert!(fs::symlink_metadata(e.dir.join("user/.claude/skills/underhoods/SKILL.md"))
         .unwrap()
         .file_type()
         .is_symlink());
     let custom_dir = e.dir.join("custom-skills");
     e.ok(&["install-skill", "--dir", custom_dir.to_str().unwrap()]);
-    assert!(custom_dir.join("unders/SKILL.md").is_file());
+    assert!(custom_dir.join("underhoods/SKILL.md").is_file());
     assert!(e.ok(&["install-skill", "--list"]).contains("claude"));
     e.ok(&["install-skill", "--uninstall", "--target", "codex"]);
-    assert!(!e.dir.join("user/.codex/skills/unders/SKILL.md").exists());
+    assert!(!e.dir.join("user/.codex/skills/underhoods/SKILL.md").exists());
     e.ok(&["install-skill", "--uninstall", "--target", "all"]);
     assert!(!ssot.exists());
-    assert!(!e.dir.join("user/.claude/skills/unders/SKILL.md").exists());
+    assert!(!e.dir.join("user/.claude/skills/underhoods/SKILL.md").exists());
 }
 
 /// 等到两个任务都已开始才继续；若是串行执行，第一个会超时失败。
@@ -986,7 +986,7 @@ impl Env {
         fs::write(path, t.replace(from, to)).unwrap();
     }
     fn command(&self, args: &[&str]) -> Command {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_unders"));
+        let mut c = Command::new(env!("CARGO_BIN_EXE_uh"));
         c.args(args)
             .env("HOME", self.dir.join("user"))
             .env("UNDERS_HOME", self.home())
@@ -1337,7 +1337,7 @@ fn mcp_stdio_queries_and_resources() {
 fn e_mcp_helper() {
     let e = env();
     e.ok(&["init"]);
-    let mut child = Command::new(env!("CARGO_BIN_EXE_unders"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_uh"))
         .arg("mcp")
         .env("HOME", e.dir.join("user"))
         .env("UNDERS_HOME", e.home())
@@ -1350,15 +1350,15 @@ fn e_mcp_helper() {
         json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}),
         json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
         json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}),
-        json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"unders_domains","arguments":{}}}),
-        json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"unders_search","arguments":{"query":"step-budget","kind":"pattern"}}}),
-        json!({"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"unders_show","arguments":{"id":"step-budget"}}}),
-        json!({"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"unders_list","arguments":{}}}),
-        json!({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"unders_guide","arguments":{}}}),
+        json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"uh_domains","arguments":{}}}),
+        json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"uh_search","arguments":{"query":"step-budget","kind":"pattern"}}}),
+        json!({"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"uh_show","arguments":{"id":"step-budget"}}}),
+        json!({"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"uh_list","arguments":{}}}),
+        json!({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"uh_guide","arguments":{}}}),
         json!({"jsonrpc":"2.0","id":8,"method":"resources/list"}),
-        json!({"jsonrpc":"2.0","id":9,"method":"resources/read","params":{"uri":"unders://guide"}}),
-        json!({"jsonrpc":"2.0","id":10,"method":"resources/read","params":{"uri":"unders://record/pattern/step-budget"}}),
-        json!({"jsonrpc":"2.0","id":11,"method":"resources/read","params":{"uri":"unders://record/../../etc/passwd"}}),
+        json!({"jsonrpc":"2.0","id":9,"method":"resources/read","params":{"uri":"uh://guide"}}),
+        json!({"jsonrpc":"2.0","id":10,"method":"resources/read","params":{"uri":"uh://record/pattern/step-budget"}}),
+        json!({"jsonrpc":"2.0","id":11,"method":"resources/read","params":{"uri":"uh://record/../../etc/passwd"}}),
     ];
     {
         let mut stdin = child.stdin.take().unwrap();
@@ -1375,7 +1375,7 @@ fn e_mcp_helper() {
         .collect();
     // 通知没有响应，所以共 11 条响应。
     assert_eq!(lines.len(), 11);
-    assert_eq!(lines[0]["result"]["serverInfo"]["name"], "unders");
+    assert_eq!(lines[0]["result"]["serverInfo"]["name"], "underhoods");
     assert_eq!(lines[1]["result"]["tools"].as_array().unwrap().len(), 5);
     assert_eq!(lines[2]["result"]["isError"], false);
     assert!(lines[3]["result"]["content"][0]["text"]
@@ -1389,7 +1389,7 @@ fn e_mcp_helper() {
     assert!(lines[8]["result"]["contents"][0]["text"]
         .as_str()
         .unwrap()
-        .contains("unders"));
+        .contains("underhoods"));
     assert!(lines[9]["result"]["contents"][0]["text"]
         .as_str()
         .unwrap()
@@ -1402,9 +1402,9 @@ fn mcp_config_print_and_install() {
     let e = env();
     e.ok(&["init"]);
     let printed = e.json(&["mcp", "--print-config"]);
-    assert_eq!(printed["mcpServers"]["unders"]["args"], json!(["mcp"]));
+    assert_eq!(printed["mcpServers"]["underhoods"]["args"], json!(["mcp"]));
     assert_eq!(
-        printed["mcpServers"]["unders"]["env"]["UNDERS_HOME"],
+        printed["mcpServers"]["underhoods"]["env"]["UNDERHOODS_HOME"],
         json!(e.home().to_string_lossy())
     );
 
@@ -1427,17 +1427,17 @@ fn mcp_config_print_and_install() {
         serde_json::from_str(&fs::read_to_string(e.dir.join("user/.claude.json")).unwrap())
             .unwrap();
     assert_eq!(claude_cfg["mcpServers"]["other"]["command"], "x");
-    assert_eq!(claude_cfg["mcpServers"]["unders"]["args"], json!(["mcp"]));
+    assert_eq!(claude_cfg["mcpServers"]["underhoods"]["args"], json!(["mcp"]));
     assert!(e.dir.join("user/.claude.json.bak").is_file());
 
     let codex_cfg = fs::read_to_string(e.dir.join("user/.codex/config.toml")).unwrap();
     assert!(codex_cfg.contains("model = \"o3\""));
-    assert!(codex_cfg.contains("[mcp_servers.unders]"));
+    assert!(codex_cfg.contains("[mcp_servers.underhoods]"));
     assert!(e.dir.join("user/.codex/config.toml.bak").is_file());
     let pi_cfg: Value =
         serde_json::from_str(&fs::read_to_string(e.dir.join("user/.pi/agent/mcp.json")).unwrap())
             .unwrap();
-    assert_eq!(pi_cfg["mcpServers"]["unders"]["args"], json!(["mcp"]));
+    assert_eq!(pi_cfg["mcpServers"]["underhoods"]["args"], json!(["mcp"]));
     assert!(!e.dir.join("user/.cursor/mcp.json").exists());
 }
 
@@ -1447,8 +1447,8 @@ fn setup_doctor_guide_and_json_outputs() {
     fs::create_dir_all(e.dir.join("user/.claude")).unwrap();
     // 默认 setup 只装 skill，不修改 MCP 配置。
     e.ok(&["setup"]);
-    assert!(e.dir.join("user/.agents/skills/unders/SKILL.md").is_file());
-    assert!(e.dir.join("user/.claude/skills/unders/SKILL.md").exists());
+    assert!(e.dir.join("user/.agents/skills/underhoods/SKILL.md").is_file());
+    assert!(e.dir.join("user/.claude/skills/underhoods/SKILL.md").exists());
     assert!(!e.dir.join("user/.claude.json").exists());
 
     // 显式传入 --mcp 时才写入 MCP 配置。
@@ -1456,7 +1456,8 @@ fn setup_doctor_guide_and_json_outputs() {
     assert!(e.dir.join("user/.claude.json").is_file());
 
     let guide = e.json(&["guide", "--json"]);
-    assert_eq!(guide["name"], "unders");
+    assert_eq!(guide["name"], "underhoods");
+    assert_eq!(guide["bin"], "uh");
     assert_eq!(guide["mcp"]["mode"], "read-only");
 
     let domains = e.json(&["domains", "--json"]);

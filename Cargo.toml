@@ -1,9 +1,13 @@
 [package]
-name = "unders"
-version = "0.1.0"
+name = "underhoods"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.89"
-description = "收集、分类并分析 GitHub 项目设计的命令行工具"
+description = "Collect, classify, and analyze open-source GitHub project designs from the CLI"
+
+[[bin]]
+name = "uh"
+path = "src/main.rs"
 
 [dependencies]
 anyhow = "1"

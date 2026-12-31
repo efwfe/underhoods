@@ -52,7 +52,7 @@ fn get(path: &str) -> Result<Value> {
         .build();
     let mut req = agent
         .get(&format!("{base}{path}"))
-        .set("User-Agent", "unders-cli")
+        .set("User-Agent", "underhoods-cli")
         .set("Accept", "application/vnd.github+json");
     if let Ok(t) = env::var("GITHUB_TOKEN") {
         if !t.is_empty() {

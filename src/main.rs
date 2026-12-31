@@ -24,8 +24,9 @@ use std::path::PathBuf;
 
 #[derive(Parser)]
 #[command(
+    name = "uh",
     version,
-    about = "收集、分类并分析 GitHub 项目的设计。数据保存在 ~/.unders（可用 UNDERS_HOME 修改）"
+    about = "underhoods (uh): collect, classify, and analyze open-source GitHub project designs. Data dir: ~/.underhoods (override with UNDERHOODS_HOME)"
 )]
 struct Cli {
     #[command(subcommand)]

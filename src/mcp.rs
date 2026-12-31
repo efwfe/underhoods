@@ -76,7 +76,18 @@ fn server_command() -> String {
     env::current_exe()
         .ok()
         .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "unders".into())
+        .unwrap_or_else(|| "uh".into())
+}
+
+fn default_data_home() -> Option<PathBuf> {
+    let user = PathBuf::from(env::var_os("HOME")?);
+    let next = user.join(".underhoods");
+    let legacy = user.join(".unders");
+    Some(if !next.exists() && legacy.exists() {
+        legacy
+    } else {
+        next
+    })
 }
 
 fn server_entry_json(home: &Home) -> Value {
@@ -84,10 +95,9 @@ fn server_entry_json(home: &Home) -> Value {
         "command": server_command(),
         "args": ["mcp"],
     });
-    let default_home = env::var_os("HOME").map(|h| PathBuf::from(h).join(".unders"));
-    if default_home.as_ref() != Some(&home.root) {
+    if default_data_home().as_ref() != Some(&home.root) {
         entry["env"] = json!({
-            "UNDERS_HOME": home.root.to_string_lossy(),
+            "UNDERHOODS_HOME": home.root.to_string_lossy(),
         });
     }
     entry
@@ -96,7 +106,7 @@ fn server_entry_json(home: &Home) -> Value {
 pub fn print_config(home: &Home) -> Result<String> {
     let v = json!({
         "mcpServers": {
-            "unders": server_entry_json(home),
+            "underhoods": server_entry_json(home),
         }
     });
     Ok(serde_json::to_string_pretty(&v)?)
@@ -117,32 +127,32 @@ fn merge_json_config(existing: &str, entry: Value) -> Result<String> {
     let servers_obj = servers
         .as_object_mut()
         .context("现有配置中的 mcpServers 必须是 JSON 对象")?;
-    servers_obj.insert("unders".into(), entry);
+    servers_obj.insert("underhoods".into(), entry);
     Ok(format!("{}\n", serde_json::to_string_pretty(&root)?))
 }
 
-fn merge_toml_config(existing: &str, command: &str, unders_home: Option<&str>) -> String {
+fn merge_toml_config(existing: &str, command: &str, data_home: Option<&str>) -> String {
     let mut lines = vec![
-        "[mcp_servers.unders]".to_string(),
+        "[mcp_servers.underhoods]".to_string(),
         format!("command = {}", serde_json::to_string(command).unwrap()),
         "args = [\"mcp\"]".to_string(),
     ];
-    if let Some(h) = unders_home {
+    if let Some(h) = data_home {
         lines.push(format!(
-            "env = {{ UNDERS_HOME = {} }}",
+            "env = {{ UNDERHOODS_HOME = {} }}",
             serde_json::to_string(h).unwrap()
         ));
     }
     let block = lines.join("\n");
 
-    // 移除旧的 [mcp_servers.unders] 及其子表，保留其余全部内容。
+    // 移除旧的 [mcp_servers.underhoods] 及其子表，保留其余全部内容。
     let mut kept: Vec<&str> = vec![];
     let mut skipping = false;
     for line in existing.lines() {
         let trimmed = line.trim();
         if trimmed.starts_with('[') && trimmed.ends_with(']') {
             let hdr = trimmed.trim_start_matches('[').trim_end_matches(']').trim();
-            if hdr == "mcp_servers.unders" || hdr.starts_with("mcp_servers.unders.") {
+            if hdr == "mcp_servers.underhoods" || hdr.starts_with("mcp_servers.underhoods.") {
                 skipping = true;
                 continue;
             }
@@ -181,8 +191,7 @@ pub fn install_config(home: &Home, targets: &[String]) -> Result<Vec<PathBuf>> {
     let auto_mode = targets.is_empty();
     let want_all = targets.iter().any(|t| t == "all");
     let entry = server_entry_json(home);
-    let default_home = env::var_os("HOME").map(|h| PathBuf::from(h).join(".unders"));
-    let custom_home = if default_home.as_ref() != Some(&home.root) {
+    let custom_home = if default_data_home().as_ref() != Some(&home.root) {
         Some(home.root.to_string_lossy().into_owned())
     } else {
         None
@@ -223,11 +232,11 @@ pub fn status() -> Result<Vec<McpStatus>> {
             .ok()
             .map(|text| {
                 if spec.is_toml {
-                    text.contains("[mcp_servers.unders]")
+                    text.contains("[mcp_servers.underhoods]")
                 } else {
                     serde_json::from_str::<Value>(&text)
                         .ok()
-                        .and_then(|v| v.pointer("/mcpServers/unders").cloned())
+                        .and_then(|v| v.pointer("/mcpServers/underhoods").cloned())
                         .is_some()
                 }
             })
@@ -245,52 +254,52 @@ pub fn status() -> Result<Vec<McpStatus>> {
 fn tool_definitions() -> Value {
     json!([
         {
-            "name": "unders_search",
-            "description": "按关键词检索开源项目设计知识库（支持问题、模式、决策、项目）。",
+            "name": "uh_search",
+            "description": "Search the open-source design knowledge base by keywords (problems, patterns, decisions, projects).",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "query": { "type": "string", "description": "关键词，多个词用空格隔开" },
-                    "kind": { "type": "string", "enum": ["project", "problem", "decision", "pattern"], "description": "可选：限定记录类型" },
-                    "domain": { "type": "string", "description": "可选：限定领域 id" },
-                    "limit": { "type": "integer", "minimum": 1, "maximum": 100, "description": "返回条数上限，默认 10" }
+                    "query": { "type": "string", "description": "Space-separated search keywords" },
+                    "kind": { "type": "string", "enum": ["project", "problem", "decision", "pattern"], "description": "Optional record type filter" },
+                    "domain": { "type": "string", "description": "Optional domain id filter" },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Max results (default 10)" }
                 },
                 "required": ["query"]
             }
         },
         {
-            "name": "unders_show",
-            "description": "查看指定项目、问题、决策或模式的完整知识记录。",
+            "name": "uh_show",
+            "description": "Show the full knowledge record for a project, problem, decision, or pattern.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "id": { "type": "string", "description": "记录 id、owner/repo 或 GitHub 地址" }
+                    "id": { "type": "string", "description": "Record id, owner/repo, or GitHub URL" }
                 },
                 "required": ["id"]
             }
         },
         {
-            "name": "unders_list",
-            "description": "列出已收集的项目及其分析/复核状态。",
+            "name": "uh_list",
+            "description": "List collected projects with their analysis and review status.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "domain": { "type": "string", "description": "可选：按领域筛选" },
-                    "label": { "type": "string", "description": "可选：按 GitHub 标签筛选" }
+                    "domain": { "type": "string", "description": "Optional domain filter" },
+                    "label": { "type": "string", "description": "Optional GitHub topic filter" }
                 }
             }
         },
         {
-            "name": "unders_domains",
-            "description": "列出全部领域及其已收集的项目数量。",
+            "name": "uh_domains",
+            "description": "List all domains and their project counts.",
             "inputSchema": {
                 "type": "object",
                 "properties": {}
             }
         },
         {
-            "name": "unders_guide",
-            "description": "返回 unders 知识库的使用指南、数据目录路径和推荐查询流程。",
+            "name": "uh_guide",
+            "description": "Return underhoods (uh) usage guide, data directory path, and recommended query workflow.",
             "inputSchema": {
                 "type": "object",
                 "properties": {}
@@ -301,27 +310,27 @@ fn tool_definitions() -> Value {
 
 fn call_tool(home: &Home, name: &str, args: &Value) -> Result<String> {
     let val = match name {
-        "unders_search" => {
+        "uh_search" => {
             let query = args["query"]
                 .as_str()
-                .context("缺少必填参数 query")?;
+                .context("Missing required parameter: query")?;
             let kind = args["kind"].as_str();
             let domain = args["domain"].as_str();
             let limit = args["limit"].as_u64().unwrap_or(10) as usize;
             Value::Array(search::run(home, query, kind, domain, limit)?)
         }
-        "unders_show" => {
-            let id = args["id"].as_str().context("缺少必填参数 id")?;
+        "uh_show" => {
+            let id = args["id"].as_str().context("Missing required parameter: id")?;
             crate::show_data(home, id)?
         }
-        "unders_list" => {
+        "uh_list" => {
             let domain = args["domain"].as_str();
             let label = args["label"].as_str();
             Value::Array(crate::list_data(home, domain, label)?)
         }
-        "unders_domains" => Value::Array(crate::domains_data(home)?),
-        "unders_guide" => setup::guide_data(home)?,
-        _ => bail!("未知的工具：{name}"),
+        "uh_domains" => Value::Array(crate::domains_data(home)?),
+        "uh_guide" => setup::guide_data(home)?,
+        _ => bail!("Unknown tool: {name}"),
     };
     Ok(serde_json::to_string_pretty(&val)?)
 }
@@ -329,39 +338,39 @@ fn call_tool(home: &Home, name: &str, args: &Value) -> Result<String> {
 fn resource_list() -> Value {
     json!([
         {
-            "uri": "unders://guide",
-            "name": "unders guide",
-            "description": "知识库使用说明（AGENTS.md）",
+            "uri": "uh://guide",
+            "name": "underhoods guide",
+            "description": "Knowledge base usage guide (AGENTS.md)",
             "mimeType": "text/markdown"
         },
         {
-            "uri": "unders://index",
-            "name": "unders index",
-            "description": "全部知识条目的摘要索引（index.json）",
+            "uri": "uh://index",
+            "name": "underhoods index",
+            "description": "Summary index of all knowledge records (index.json)",
             "mimeType": "application/json"
         },
         {
-            "uri": "unders://views/comparison",
+            "uri": "uh://views/comparison",
             "name": "comparison view",
-            "description": "跨项目设计对比矩阵",
+            "description": "Cross-project design comparison matrix",
             "mimeType": "text/markdown"
         },
         {
-            "uri": "unders://views/pattern-index",
+            "uri": "uh://views/pattern-index",
             "name": "pattern index",
-            "description": "模式索引视图",
+            "description": "Reusable pattern index view",
             "mimeType": "text/markdown"
         },
         {
-            "uri": "unders://views/limitations",
+            "uri": "uh://views/limitations",
             "name": "limitations view",
-            "description": "已知局限汇总",
+            "description": "Known limitations summary",
             "mimeType": "text/markdown"
         },
         {
-            "uri": "unders://views/domains",
+            "uri": "uh://views/domains",
             "name": "domains view",
-            "description": "按领域组织的视图",
+            "description": "Domain-grouped overview",
             "mimeType": "text/markdown"
         }
     ])
@@ -369,35 +378,35 @@ fn resource_list() -> Value {
 
 fn read_resource(home: &Home, uri: &str) -> Result<(&'static str, String)> {
     match uri {
-        "unders://guide" => Ok((
+        "uh://guide" => Ok((
             "text/markdown",
             fs::read_to_string(home.root.join("AGENTS.md"))?,
         )),
-        "unders://index" => Ok((
+        "uh://index" => Ok((
             "application/json",
             fs::read_to_string(home.root.join("index.json"))?,
         )),
-        "unders://views/comparison"
-        | "unders://views/pattern-index"
-        | "unders://views/limitations"
-        | "unders://views/domains" => {
-            let name = uri.trim_start_matches("unders://views/");
+        "uh://views/comparison"
+        | "uh://views/pattern-index"
+        | "uh://views/limitations"
+        | "uh://views/domains" => {
+            let name = uri.trim_start_matches("uh://views/");
             let path = home.knowledge().join("views").join(format!("{name}.md"));
             Ok(("text/markdown", fs::read_to_string(path)?))
         }
         _ => {
             let rest = uri
-                .strip_prefix("unders://record/")
-                .with_context(|| format!("不支持的资源 URI：{uri}"))?;
+                .strip_prefix("uh://record/")
+                .with_context(|| format!("Unsupported resource URI: {uri}"))?;
             let (kind, id) = rest
                 .split_once('/')
-                .with_context(|| format!("无效的记录 URI：{uri}"))?;
+                .with_context(|| format!("Invalid record URI: {uri}"))?;
             if !KINDS.contains(&kind) || !valid_id(id) {
-                bail!("非法的记录类型或 id：{uri}");
+                bail!("Invalid record kind or id: {uri}");
             }
             let path = home.knowledge().join(format!("{kind}s")).join(format!("{id}.md"));
             if !path.is_file() {
-                bail!("记录不存在：{uri}");
+                bail!("Record not found: {uri}");
             }
             Ok(("text/markdown", fs::read_to_string(path)?))
         }
@@ -435,7 +444,7 @@ pub fn handle_message(home: &Home, msg: &Value) -> Option<Value> {
                         "resources": {}
                     },
                     "serverInfo": {
-                        "name": "unders",
+                        "name": "underhoods",
                         "version": env!("CARGO_PKG_VERSION")
                     }
                 }),
@@ -468,9 +477,9 @@ pub fn handle_message(home: &Home, msg: &Value) -> Option<Value> {
             id,
             json!({
                 "resourceTemplates": [{
-                    "uriTemplate": "unders://record/{kind}/{id}",
+                    "uriTemplate": "uh://record/{kind}/{id}",
                     "name": "knowledge record",
-                    "description": "读取指定 project/problem/decision/pattern 记录原文",
+                    "description": "Read a raw project/problem/decision/pattern record",
                     "mimeType": "text/markdown"
                 }]
             }),
@@ -527,31 +536,31 @@ mod tests {
     #[test]
     fn merges_json_without_losing_other_servers() {
         let existing = r#"{"theme":"dark","mcpServers":{"other":{"command":"foo"}}}"#;
-        let out = merge_json_config(existing, json!({"command": "unders", "args": ["mcp"]})).unwrap();
+        let out = merge_json_config(existing, json!({"command": "uh", "args": ["mcp"]})).unwrap();
         let v: Value = serde_json::from_str(&out).unwrap();
         assert_eq!(v["theme"], "dark");
         assert_eq!(v["mcpServers"]["other"]["command"], "foo");
-        assert_eq!(v["mcpServers"]["unders"]["command"], "unders");
+        assert_eq!(v["mcpServers"]["underhoods"]["command"], "uh");
     }
 
     #[test]
     fn merges_toml_and_replaces_existing_unders_block() {
-        let existing = "model = \"o3\"\n\n[mcp_servers.other]\ncommand = \"x\"\n\n[mcp_servers.unders]\ncommand = \"old\"\nargs = [\"old\"]\n\n[notice]\nok = true\n";
-        let out = merge_toml_config(existing, "/usr/local/bin/unders", Some("/data/.unders"));
+        let existing = "model = \"o3\"\n\n[mcp_servers.other]\ncommand = \"x\"\n\n[mcp_servers.underhoods]\ncommand = \"old\"\nargs = [\"old\"]\n\n[notice]\nok = true\n";
+        let out = merge_toml_config(existing, "/usr/local/bin/uh", Some("/data/.underhoods"));
         assert!(out.contains("model = \"o3\""));
         assert!(out.contains("[mcp_servers.other]"));
         assert!(out.contains("[notice]"));
         assert!(!out.contains("command = \"old\""));
-        assert!(out.contains("command = \"/usr/local/bin/unders\""));
-        assert!(out.contains("UNDERS_HOME = \"/data/.unders\""));
+        assert!(out.contains("command = \"/usr/local/bin/uh\""));
+        assert!(out.contains("UNDERHOODS_HOME = \"/data/.underhoods\""));
     }
 
     #[test]
     fn rejects_path_traversal_in_resource_uri() {
-        let tmp = env::temp_dir().join(format!("unders-mcp-test-{}", std::process::id()));
+        let tmp = env::temp_dir().join(format!("uh-mcp-test-{}", std::process::id()));
         let home = Home { root: tmp };
-        assert!(read_resource(&home, "unders://record/../../etc/passwd").is_err());
-        assert!(read_resource(&home, "unders://record/project/bad/id").is_err());
-        assert!(read_resource(&home, "unders://record/unknown/foo").is_err());
+        assert!(read_resource(&home, "uh://record/../../etc/passwd").is_err());
+        assert!(read_resource(&home, "uh://record/project/bad/id").is_err());
+        assert!(read_resource(&home, "uh://record/unknown/foo").is_err());
     }
 }

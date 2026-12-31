@@ -16,7 +16,7 @@ struct TargetSpec {
     skill_rel: &'static str,
 }
 
-const SSOT_REL: &str = ".agents/skills/unders/SKILL.md";
+const SSOT_REL: &str = ".agents/skills/underhoods/SKILL.md";
 
 const TARGETS: [TargetSpec; 8] = [
     TargetSpec {
@@ -27,37 +27,37 @@ const TARGETS: [TargetSpec; 8] = [
     TargetSpec {
         name: "claude",
         detect_rel: ".claude",
-        skill_rel: ".claude/skills/unders/SKILL.md",
+        skill_rel: ".claude/skills/underhoods/SKILL.md",
     },
     TargetSpec {
         name: "codex",
         detect_rel: ".codex",
-        skill_rel: ".codex/skills/unders/SKILL.md",
+        skill_rel: ".codex/skills/underhoods/SKILL.md",
     },
     TargetSpec {
         name: "cursor",
         detect_rel: ".cursor",
-        skill_rel: ".cursor/skills/unders/SKILL.md",
+        skill_rel: ".cursor/skills/underhoods/SKILL.md",
     },
     TargetSpec {
         name: "gemini",
         detect_rel: ".gemini",
-        skill_rel: ".gemini/skills/unders/SKILL.md",
+        skill_rel: ".gemini/skills/underhoods/SKILL.md",
     },
     TargetSpec {
         name: "opencode",
         detect_rel: ".config/opencode",
-        skill_rel: ".config/opencode/skills/unders/SKILL.md",
+        skill_rel: ".config/opencode/skills/underhoods/SKILL.md",
     },
     TargetSpec {
         name: "windsurf",
         detect_rel: ".codeium/windsurf",
-        skill_rel: ".codeium/windsurf/skills/unders/SKILL.md",
+        skill_rel: ".codeium/windsurf/skills/underhoods/SKILL.md",
     },
     TargetSpec {
         name: "pi",
         detect_rel: ".pi",
-        skill_rel: ".pi/agent/skills/unders/SKILL.md",
+        skill_rel: ".pi/agent/skills/underhoods/SKILL.md",
     },
 ];
 
@@ -88,8 +88,8 @@ fn spec_by_name(name: &str) -> Option<&'static TargetSpec> {
 pub fn render(home: &Home) -> Result<String> {
     let doc = fs::read_to_string(home.root.join("AGENTS.md"))
         .unwrap_or_else(|_| include_str!("../assets/AGENTS.md").to_string());
-    let head = "---\nname: unders\ndescription: 查询本地的开源项目设计知识库。做架构或技术方案选择、想知道别的项目怎样解决同一问题、或用户提到收集和分析 GitHub 项目时使用。\n---\n\n";
-    Ok(format!("{head}数据目录：`{}`\n\n{doc}", home.root.display()))
+    let head = "---\nname: underhoods\ndescription: Query the local open-source design knowledge base (`uh` / `underhoods`). Use when making architecture or design decisions, comparing how open-source projects solve a problem, or collecting/analyzing GitHub repositories. 查询本地开源项目设计知识库，做架构决策、对比实现方案或分析 GitHub 项目时使用。\n---\n\n";
+    Ok(format!("{head}Data directory: `{}`\n\n{doc}", home.root.display()))
 }
 
 fn link_or_copy(ssot: &Path, dst: &Path, content: &str) -> Result<String> {
@@ -190,7 +190,7 @@ pub fn install(
     }
 
     for dir in custom_dirs {
-        let dst = dir.join("unders/SKILL.md");
+        let dst = dir.join("underhoods/SKILL.md");
         write_atomic(&dst, &content)?;
         outcomes.push(InstallOutcome {
             target: format!("dir:{}", dir.display()),
@@ -230,7 +230,7 @@ fn remove_skill_file(path: &Path) -> Result<bool> {
     };
     fs::remove_file(path)?;
     if let Some(dir) = path.parent() {
-        if dir.file_name().is_some_and(|n| n == "unders")
+        if dir.file_name().is_some_and(|n| n == "underhoods")
             && fs::read_dir(dir).is_ok_and(|mut it| it.next().is_none())
         {
             let _ = fs::remove_dir(dir);
@@ -263,7 +263,7 @@ pub fn uninstall(targets: &[String], custom_dirs: &[PathBuf]) -> Result<Vec<Path
     }
 
     for dir in custom_dirs {
-        let p = dir.join("unders/SKILL.md");
+        let p = dir.join("underhoods/SKILL.md");
         if remove_skill_file(&p)? {
             removed.push(p);
         }

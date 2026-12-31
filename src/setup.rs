@@ -12,25 +12,26 @@ pub fn guide_data(home: &Home) -> Result<Value> {
     let agents_md = fs::read_to_string(home.root.join("AGENTS.md"))
         .unwrap_or_else(|_| include_str!("../assets/AGENTS.md").to_string());
     Ok(json!({
-        "name": "unders",
-        "aliases": ["ud"],
+        "name": "underhoods",
+        "bin": "uh",
+        "aliases": ["underhoods"],
         "version": env!("CARGO_PKG_VERSION"),
         "home": home.root,
         "index": home.root.join("index.json"),
         "views_dir": home.knowledge().join("views"),
         "mcp": {
-            "command": "unders mcp",
+            "command": "uh mcp",
             "mode": "read-only",
-            "print_config": "unders mcp --print-config",
-            "install": "unders mcp --install"
+            "print_config": "uh mcp --print-config",
+            "install": "uh mcp --install"
         },
         "commands": [
-            {"cmd": "unders search <query> --json", "purpose": "按关键词检索问题、模式、决策或项目"},
-            {"cmd": "unders show <id> --json", "purpose": "查看单条完整记录及关联决策"},
-            {"cmd": "unders list [--domain <d>] [--label <l>] --json", "purpose": "列出已收集项目及分析/复核状态"},
-            {"cmd": "unders domains --json", "purpose": "列出全部领域及项目数"},
-            {"cmd": "unders check --json", "purpose": "校验知识记录、证据与未复核/待综合状态"},
-            {"cmd": "unders doctor --json", "purpose": "检查系统安装、Skill 与 MCP 接入状态"}
+            {"cmd": "uh search <query> --json", "purpose": "Search problems, patterns, decisions, or projects by keyword"},
+            {"cmd": "uh show <id> --json", "purpose": "Show a full record and related decisions"},
+            {"cmd": "uh list [--domain <d>] [--label <l>] --json", "purpose": "List collected projects with analysis and review status"},
+            {"cmd": "uh domains --json", "purpose": "List all domains and project counts"},
+            {"cmd": "uh check --json", "purpose": "Validate knowledge records, evidence, and pending review/synthesis"},
+            {"cmd": "uh doctor --json", "purpose": "Diagnose binary, data dir, Skill, MCP, and agent backend status"}
         ],
         "guide": agents_md
     }))
@@ -52,7 +53,7 @@ fn exe_in_path() -> (Option<PathBuf>, bool) {
     let in_path = env::var_os("PATH")
         .map(|paths| {
             env::split_paths(&paths).any(|dir| {
-                let candidate = dir.join("unders");
+                let candidate = dir.join("uh");
                 candidate.is_file()
             })
         })
@@ -132,10 +133,10 @@ pub fn run_setup(
 
     let (_, in_path) = exe_in_path();
     if !in_path {
-        println!("提示：当前 PATH 中未找到 unders，请将安装目录的 bin 加入 PATH");
+        println!("提示：当前 PATH 中未找到 uh，请将安装目录的 bin 加入 PATH");
     }
     if !install_mcp {
-        println!("提示：MCP 默认不自动写入配置；如需为 agent 启用只读 MCP，运行 unders mcp --install");
+        println!("提示：MCP 默认不自动写入配置；如需为 agent 启用只读 MCP，运行 uh mcp --install");
     }
     Ok(())
 }
