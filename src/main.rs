@@ -43,113 +43,113 @@ enum Kind {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// 收集一个或多个 GitHub 项目，并自动归入领域
+    /// Collect one or more GitHub repositories and classify them into domains
     Add {
-        /// owner/repo 或 GitHub 地址，可以写多个
+        /// owner/repo or GitHub URL (one or more)
         #[arg(required = true)]
         repos: Vec<String>,
-        /// 收集后立即分析设计
+        /// Immediately analyze design after collecting
         #[arg(long)]
         analyze: bool,
-        /// 分析后对受影响的问题做一次综合
+        /// Run synthesis on affected problems after analysis
         #[arg(long, requires = "analyze")]
         synthesize: bool,
-        /// 手动指定领域，用逗号分隔
+        /// Manually specify domains (comma-separated)
         #[arg(long, value_delimiter = ',')]
         domain: Vec<String>,
-        /// 同时分析的项目数
+        /// Number of repositories to analyze concurrently
         #[arg(long, short, default_value_t = 3, value_parser = clap::value_parser!(u8).range(1..=16))]
         jobs: u8,
     },
-    /// 用 agent 同时分析一个或多个项目的设计，校验后写入知识库
+    /// Analyze one or more projects with an agent, validate, and import into the knowledge base
     Analyze {
         #[arg(required_unless_present = "pending")]
         projects: Vec<String>,
-        /// 分析所有还没分析或已过期的项目
+        /// Analyze all unanalyzed or stale projects
         #[arg(long, conflicts_with = "projects")]
         pending: bool,
-        /// 与 --pending 一起用，只分析某个领域
+        /// With --pending, limit to a single domain
         #[arg(long, requires = "pending")]
         domain: Option<String>,
-        /// 同时分析的项目数
+        /// Number of projects to analyze concurrently
         #[arg(long, short, default_value_t = 3, value_parser = clap::value_parser!(u8).range(1..=16))]
         jobs: u8,
-        /// 要回答的问题 id，可重复；默认按领域自动选择
+        /// Problem id(s) to answer (repeatable; defaults to top domain problems)
         #[arg(long = "problem")]
         problems: Vec<String>,
-        /// 完成后对受影响的问题做一次综合
+        /// Run synthesis on affected problems after completion
         #[arg(long)]
         synthesize: bool,
-        /// 不做独立复核，省去一部分额度；记录会标为未复核
+        /// Skip independent review to save quota (records are marked unreviewed)
         #[arg(long)]
         no_review: bool,
-        /// 忽略上次的断点，从头开始
+        /// Ignore previous checkpoint and restart from scratch
         #[arg(long)]
         fresh: bool,
-        /// 只显示提示词，不运行
+        /// Print prompts without running the agent
         #[arg(long)]
         dry_run: bool,
     },
-    /// 对已有的分析做独立复核，有问题的退回修改
+    /// Independently review existing analyses and revise flagged claims
     Review {
         #[arg(required_unless_present = "pending")]
         projects: Vec<String>,
-        /// 复核所有还有未复核决策的项目
+        /// Review all projects with unreviewed decisions
         #[arg(long, conflicts_with = "projects")]
         pending: bool,
-        /// 同时复核的项目数
+        /// Number of projects to review concurrently
         #[arg(long, short, default_value_t = 3, value_parser = clap::value_parser!(u8).range(1..=16))]
         jobs: u8,
-        /// 忽略上次的断点，从头开始
+        /// Ignore previous checkpoint and restart from scratch
         #[arg(long)]
         fresh: bool,
     },
-    /// 对照一个问题的全部决策，合并重复的模式，更新解释
+    /// Synthesize across all decisions of a problem to merge duplicate patterns and update narrative
     Synthesize {
-        /// 问题 id，可以写多个
+        /// Problem id(s) to synthesize
         #[arg(required_unless_present = "pending")]
         problems: Vec<String>,
-        /// 综合所有在上次之后有新决策的问题
+        /// Synthesize all problems with new decisions since last run
         #[arg(long, conflicts_with = "problems")]
         pending: bool,
-        /// 同时综合的问题数
+        /// Number of problems to synthesize concurrently
         #[arg(long, short, default_value_t = 3, value_parser = clap::value_parser!(u8).range(1..=16))]
         jobs: u8,
-        /// 不做独立复核
+        /// Skip independent review
         #[arg(long)]
         no_review: bool,
-        /// 忽略上次的断点，从头开始
+        /// Ignore previous checkpoint and restart from scratch
         #[arg(long)]
         fresh: bool,
     },
-    /// 标明两个项目同源，统计共识时只算一个样本
+    /// Mark two projects as the same lineage (counted once for consensus)
     Lineage {
         project: String,
-        /// 谱系名，通常是同源项目的 id；填项目自己的 id 表示独立
+        /// Lineage id (usually the related project's id; use own id to mark independent)
         lineage: String,
     },
-    /// 按项目汇总 agent 用量
+    /// Summarize agent calls, tokens, and estimated cost by project
     Usage {
         #[arg(long)]
         json: bool,
     },
-    /// 列出已收集的项目
+    /// List collected projects
     List {
         #[arg(long)]
         domain: Option<String>,
-        /// 按 GitHub 标签筛选
+        /// Filter by GitHub topic label
         #[arg(long)]
         label: Option<String>,
         #[arg(long)]
         json: bool,
     },
-    /// 显示一个项目或一条知识记录
+    /// Show a project or knowledge record
     Show {
         id: String,
         #[arg(long)]
         json: bool,
     },
-    /// 按关键词检索，多个词用空格隔开
+    /// Search records by space-separated keywords
     Search {
         query: String,
         #[arg(long)]
@@ -161,86 +161,86 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// 列出领域及其项目数
+    /// List domains and project counts
     Domains {
         #[arg(long)]
         json: bool,
     },
-    /// 重新分类，或手动指定领域
+    /// Re-classify projects or assign domains manually
     Classify {
         project: Option<String>,
-        /// 手动指定领域，用逗号分隔，第一个为主领域
+        /// Manually assign domains (comma-separated; first is primary)
         #[arg(long, value_delimiter = ',')]
         set: Vec<String>,
-        /// 取消手动指定，恢复自动分类
+        /// Clear manual override and restore auto-classification
         #[arg(long, conflicts_with = "set")]
         auto: bool,
-        /// 重新分类全部项目
+        /// Re-classify all projects
         #[arg(long, conflicts_with_all = ["project", "set", "auto"])]
         all: bool,
     },
-    /// 更新项目的元数据和代码；代码有变化时，已有分析会标为 stale
+    /// Update project metadata and code (marks existing analysis stale if commit changed)
     Update { project: String },
-    /// 移除项目及本地代码；已写好的知识记录会保留
+    /// Remove a project and its local clone (keeps knowledge records)
     Remove { project: String },
-    /// 校验全部知识记录
+    /// Validate all knowledge records and code evidence
     Check {
         #[arg(long)]
         json: bool,
     },
-    /// 重新计算共识、视图和索引
+    /// Recompute consensus, views, and index
     Rebuild,
-    /// 创建数据目录
+    /// Initialize the data directory
     Init {
-        /// 用当前版本覆盖协议、方法与模板；不影响你的数据
+        /// Overwrite protocol, method, and templates with current version (keeps user data)
         #[arg(long)]
         refresh: bool,
     },
-    /// 安装跨 Agent Skill（默认写入 ~/.agents/skills/unders 并自动同步到已探测的 agent）
+    /// Install cross-agent Skill (writes ~/.agents/skills/underhoods and symlinks detected agents)
     InstallSkill {
-        /// 指定目标（可重复或逗号分隔）：agents、claude、codex、cursor、gemini、opencode、windsurf、pi、all
+        /// Target agent(s) (repeatable or comma-separated): agents, claude, codex, cursor, gemini, opencode, windsurf, pi, all
         #[arg(long, value_delimiter = ',')]
         target: Vec<String>,
-        /// 安装到自定义 skills 目录（可重复），写入 <dir>/unders/SKILL.md
+        /// Custom skills directory (repeatable); writes <dir>/underhoods/SKILL.md
         #[arg(long)]
         dir: Vec<PathBuf>,
-        /// 列出各 agent 的 skill 探测与安装状态
+        /// List detection and install status for all agents
         #[arg(long)]
         list: bool,
-        /// 卸载已安装的 skill
+        /// Uninstall installed skills
         #[arg(long, conflicts_with = "list")]
         uninstall: bool,
     },
-    /// 启动只读 MCP Server（stdio），或生成/写入各 agent 的 MCP 配置
+    /// Run read-only stdio MCP server, or print/install agent MCP configs
     Mcp {
-        /// 打印标准 mcpServers JSON 配置片段
+        /// Print standard mcpServers JSON config snippet
         #[arg(long)]
         print_config: bool,
-        /// 为已探测到的 agent（或 --target 指定目标）合并写入 MCP 配置
+        /// Merge read-only MCP config into detected (or --target) agent configs
         #[arg(long, conflicts_with = "print_config")]
         install: bool,
-        /// 与 --install 配合使用：claude、cursor、gemini、windsurf、codex、pi、all
+        /// Target agent(s) for --install: claude, cursor, gemini, windsurf, codex, pi, all
         #[arg(long, value_delimiter = ',', requires = "install")]
         target: Vec<String>,
     },
-    /// 初始化数据目录并默认安装跨 Agent Skill（MCP 需通过 --mcp 显式启用）
+    /// Initialize data directory and install cross-agent Skill (MCP is opt-in via --mcp)
     Setup {
-        /// 同时为已探测到的 agent 写入只读 MCP 配置
+        /// Also write read-only MCP config for detected agents
         #[arg(long)]
         mcp: bool,
-        /// 配置分析后端预设：auto、claude、codex、gemini、opencode、pi
+        /// Configure analysis backend preset: auto, claude, codex, gemini, opencode, pi
         #[arg(long)]
         agent: Option<String>,
-        /// 与 --agent 配合，覆盖已有不同 preset 的 config.yaml
+        /// With --agent, overwrite existing config.yaml even if preset differs
         #[arg(long, requires = "agent")]
         force_agent: bool,
     },
-    /// 诊断二进制、数据目录、Skill、MCP 及 agent 后端状态
+    /// Diagnose binary, data directory, Skill, MCP, and agent backend status
     Doctor {
         #[arg(long)]
         json: bool,
     },
-    /// 输出给 agent 使用的自发现说明
+    /// Print self-discovery usage guide for AI agents
     Guide {
         #[arg(long)]
         json: bool,
