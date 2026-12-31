@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-REPO="${UNDERS_REPO:-efwfe/unders}"
+REPO="${UNDERS_REPO:-efwfe/underhoods}"
 PREFIX="${HOME}/.local"
 VERSION="latest"
 FROM_SOURCE=0

@@ -7,7 +7,7 @@
 默认从 GitHub Releases 的 `latest` 下载预编译二进制并安装到 `~/.local/bin/unders`；**重复执行同一条命令即可更新到最新版本**（不会覆盖你的知识库数据）。分析/复核（`analyze`/`review`/`synthesize`）支持任意 agent CLI，内置 `claude`、`codex`、`gemini`、`opencode`、`pi` 预设，也支持自定义命令。
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/efwfe/unders/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/efwfe/underhoods/main/scripts/install.sh | sh
 ```
 
 安装脚本会同时创建简写软链 `ud -> unders`，之后 `ud add`、`ud search`、`ud show` 等与 `unders` 完全等价。
