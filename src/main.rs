@@ -5,6 +5,7 @@ mod check;
 mod domain;
 mod github;
 mod home;
+mod jobs;
 mod lineage;
 mod mcp;
 mod pipeline;
@@ -66,6 +67,28 @@ enum AgentCmd {
 }
 
 #[derive(Subcommand)]
+enum JobsCmd {
+    /// Show logs for a background job
+    Logs {
+        /// Job id (or unique prefix)
+        id: String,
+        /// Number of trailing lines to show (0 for full log)
+        #[arg(short = 'n', long, default_value_t = 50)]
+        lines: usize,
+        /// Follow log output until the job finishes
+        #[arg(short, long)]
+        follow: bool,
+    },
+    /// Stop a running background job
+    Stop {
+        /// Job id (or unique prefix)
+        id: String,
+    },
+    /// Remove metadata and logs for finished jobs
+    Clean,
+}
+
+#[derive(Subcommand)]
 enum Cmd {
     /// Collect one or more GitHub repositories and classify them into domains
     Add {
@@ -90,6 +113,9 @@ enum Cmd {
         /// Override model for this run (or set UH_MODEL)
         #[arg(long, requires = "analyze")]
         model: Option<String>,
+        /// Run in background and return a job id immediately
+        #[arg(long, short = 'b', requires = "analyze")]
+        background: bool,
     },
     /// Analyze one or more projects with an agent, validate, and import into the knowledge base
     Analyze {
@@ -125,6 +151,9 @@ enum Cmd {
         /// Override model for this run (or set UH_MODEL)
         #[arg(long)]
         model: Option<String>,
+        /// Run in background and return a job id immediately
+        #[arg(long, short = 'b', conflicts_with = "dry_run")]
+        background: bool,
     },
     /// Independently review existing analyses and revise flagged claims
     Review {
@@ -145,6 +174,9 @@ enum Cmd {
         /// Override model for this run (or set UH_MODEL)
         #[arg(long)]
         model: Option<String>,
+        /// Run in background and return a job id immediately
+        #[arg(long, short = 'b')]
+        background: bool,
     },
     /// Synthesize across all decisions of a problem to merge duplicate patterns and update narrative
     Synthesize {
@@ -169,6 +201,9 @@ enum Cmd {
         /// Override model for this run (or set UH_MODEL)
         #[arg(long)]
         model: Option<String>,
+        /// Run in background and return a job id immediately
+        #[arg(long, short = 'b')]
+        background: bool,
     },
     /// Mark two projects as the same lineage (counted once for consensus)
     Lineage {
@@ -300,13 +335,40 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Manage background analysis/review/synthesis jobs
+    Jobs {
+        #[command(subcommand)]
+        action: Option<JobsCmd>,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 fn main() {
-    if let Err(e) = run(Cli::parse().cmd) {
-        eprintln!("错误：{e:#}");
-        std::process::exit(1);
+    let code = match run(Cli::parse().cmd) {
+        Ok(()) => 0,
+        Err(e) => {
+            eprintln!("错误：{e:#}");
+            1
+        }
+    };
+    jobs::record_exit(code);
+    if code != 0 {
+        std::process::exit(code);
     }
+}
+
+fn launch_background(home: &Home, label: &str) -> Result<()> {
+    let job = jobs::spawn_background(home, label)?;
+    println!(
+        "Started background job {} (pid {})\nLog: {}\nFollow: uh jobs logs {} -f\nStop:   uh jobs stop {}",
+        job.id,
+        job.pid,
+        job.log.display(),
+        job.id,
+        job.id
+    );
+    Ok(())
 }
 
 fn check_domains(home: &Home, ids: &[String]) -> Result<()> {
@@ -571,9 +633,18 @@ fn run(cmd: Cmd) -> Result<()> {
             jobs,
             agent,
             model,
+            background,
         } => {
             agent::set_override(agent, model)?;
             check_domains(&home, &domain)?;
+            if background {
+                let label = if repos.len() == 1 {
+                    format!("add-{}", repos[0].rsplit('/').next().unwrap_or("repo"))
+                } else {
+                    "add".into()
+                };
+                return launch_background(&home, &label);
+            }
             let (mut ids, mut failed) = (vec![], 0);
             for repo in &repos {
                 match add(&home, repo, domain.clone()) {
@@ -621,6 +692,7 @@ fn run(cmd: Cmd) -> Result<()> {
             dry_run,
             agent,
             model,
+            background,
         } => {
             agent::set_override(agent, model)?;
             let mut ids = vec![];
@@ -636,7 +708,7 @@ fn run(cmd: Cmd) -> Result<()> {
                         ids.push(e.id);
                     }
                 }
-                if ids.is_empty() {
+                if ids.is_empty() && !background {
                     println!("没有待分析的项目");
                     return Ok(());
                 }
@@ -644,6 +716,14 @@ fn run(cmd: Cmd) -> Result<()> {
             // 先确认全部存在，再开始花费额度。
             for p in &projects {
                 push_unique(&mut ids, home.find(p)?.id);
+            }
+            if background {
+                let label = if ids.len() == 1 {
+                    format!("analyze-{}", ids[0])
+                } else {
+                    "analyze".into()
+                };
+                return launch_background(&home, &label);
             }
             if dry_run {
                 for id in &ids {
@@ -667,6 +747,7 @@ fn run(cmd: Cmd) -> Result<()> {
             fresh,
             agent,
             model,
+            background,
         } => {
             agent::set_override(agent, model)?;
             let records = home.records()?;
@@ -678,13 +759,21 @@ fn run(cmd: Cmd) -> Result<()> {
                         ids.push(e.id);
                     }
                 }
-                if ids.is_empty() {
+                if ids.is_empty() && !background {
                     println!("没有待复核的项目");
                     return Ok(());
                 }
             }
             for p in &projects {
                 push_unique(&mut ids, home.find(p)?.id);
+            }
+            if background {
+                let label = if ids.len() == 1 {
+                    format!("review-{}", ids[0])
+                } else {
+                    "review".into()
+                };
+                return launch_background(&home, &label);
             }
             let opt = Options {
                 mode: Mode::Review,
@@ -703,6 +792,7 @@ fn run(cmd: Cmd) -> Result<()> {
             fresh,
             agent,
             model,
+            background,
         } => {
             agent::set_override(agent, model)?;
             let records = home.records()?;
@@ -717,9 +807,17 @@ fn run(cmd: Cmd) -> Result<()> {
                 }
                 push_unique(&mut ids, p);
             }
-            if ids.is_empty() {
+            if ids.is_empty() && !background {
                 println!("没有待综合的问题");
                 return Ok(());
+            }
+            if background {
+                let label = if ids.len() == 1 {
+                    format!("synth-{}", ids[0])
+                } else {
+                    "synth".into()
+                };
+                return launch_background(&home, &label);
             }
             run_synthesis(&home, &ids, jobs.into(), !no_review, fresh)?;
         }
@@ -1128,6 +1226,51 @@ fn run(cmd: Cmd) -> Result<()> {
                     }
                     None => println!("Reviewer cleared (will reuse default agent)"),
                 }
+            }
+        },
+        Cmd::Jobs { action, json } => match action {
+            None => {
+                let list = jobs::list(&home)?;
+                if json {
+                    let out: Vec<Value> = list
+                        .iter()
+                        .map(|j| {
+                            json!({
+                                "id": j.id,
+                                "pid": j.pid,
+                                "status": jobs::job_status(j),
+                                "args": j.args,
+                                "started_at": j.started_at,
+                                "finished_at": j.finished_at,
+                                "exit_code": j.exit_code,
+                                "log": j.log,
+                            })
+                        })
+                        .collect();
+                    println!("{}", serde_json::to_string_pretty(&out)?);
+                } else if list.is_empty() {
+                    println!("No background jobs");
+                } else {
+                    for j in &list {
+                        println!(
+                            "{:<8} pid {:<7} {:<36} uh {}",
+                            jobs::job_status(j),
+                            j.pid,
+                            j.id,
+                            j.args.join(" ")
+                        );
+                    }
+                }
+            }
+            Some(JobsCmd::Logs { id, lines, follow }) => {
+                jobs::logs(&home, &id, lines, follow)?;
+            }
+            Some(JobsCmd::Stop { id }) => {
+                jobs::stop(&home, &id)?;
+            }
+            Some(JobsCmd::Clean) => {
+                let n = jobs::clean(&home)?;
+                println!("Removed {n} finished job(s)");
             }
         },
     }

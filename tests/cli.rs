@@ -1591,3 +1591,30 @@ fn agent_command_and_cli_overrides() {
     let stderr = String::from_utf8_lossy(&o.stderr);
     assert!(stderr.contains("Unknown agent preset: invalid"), "{stderr}");
 }
+
+#[test]
+fn background_analyze_and_jobs_management() {
+    let e = env();
+    e.ok(&["init"]);
+    let started = e.ok(&["analyze", "--pending", "-b"]);
+    assert!(started.contains("Started background job"), "{started}");
+
+    // Wait briefly for detached child to finish and record exit code.
+    let mut done_job = None;
+    for _ in 0..50 {
+        let jobs = e.json(&["jobs", "--json"]);
+        if let Some(j) = jobs.as_array().and_then(|a| a.first()) {
+            if j["status"] == "done" {
+                done_job = Some(j.clone());
+                break;
+            }
+        }
+        thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let j = done_job.expect("background job did not finish with status=done");
+    let id = j["id"].as_str().unwrap();
+    assert_eq!(j["exit_code"], 0);
+    assert!(e.ok(&["jobs", "logs", id]).contains("没有待分析的项目"));
+    assert!(e.ok(&["jobs", "clean"]).contains("Removed 1"));
+    assert_eq!(e.json(&["jobs", "--json"]).as_array().unwrap().len(), 0);
+}

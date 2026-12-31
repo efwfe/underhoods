@@ -36,6 +36,16 @@ uh analyze repo --agent codex --model o3
 UH_AGENT=pi uh analyze repo
 ```
 
+Run long-running commands (`add --analyze`, `analyze`, `review`, `synthesize`) detached in the background:
+
+```bash
+uh analyze repo -b                        # Start in background and return a job id immediately
+uh jobs                                   # List background jobs and status
+uh jobs logs <id> -f                      # Follow job output
+uh jobs stop <id>                         # Stop a running job
+uh jobs clean                             # Remove finished job records and logs
+```
+
 ## Quick Start
 
 ```bash

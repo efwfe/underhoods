@@ -44,6 +44,16 @@ uh analyze repo --agent codex --model o3
 UH_AGENT=pi uh analyze repo
 ```
 
+长耗时任务（`add --analyze`、`analyze`、`review`、`synthesize`）支持后台运行：
+
+```bash
+uh analyze repo -b                        # 后台启动并立即返回 job id
+uh jobs                                   # 查看后台任务列表与状态
+uh jobs logs <id> -f                      # 实时查看日志
+uh jobs stop <id>                         # 终止运行中的任务
+uh jobs clean                             # 清理已结束的任务记录与日志
+```
+
 ### 让任意 Agent 获取 underhoods
 
 - **CLI 自发现**：任何能执行命令的 agent 都可先运行 `uh guide --json`，再使用 `search`、`show`、`list`、`domains`、`check` 的 `--json` 输出。
