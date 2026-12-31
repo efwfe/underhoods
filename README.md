@@ -14,6 +14,14 @@ Prebuilt binaries are downloaded from GitHub Releases (`latest`) to `~/.local/bi
 curl -fsSL https://raw.githubusercontent.com/efwfe/underhoods/main/scripts/install.sh | sh
 ```
 
+Or install with Homebrew:
+
+```bash
+brew tap efwfe/underhoods https://github.com/efwfe/underhoods
+brew install efwfe/underhoods/underhoods
+uh setup
+```
+
 Other options:
 
 ```bash

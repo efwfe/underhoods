@@ -14,6 +14,14 @@ GitHub Releases (`latest`) から事前ビルド済みバイナリを `~/.local/
 curl -fsSL https://raw.githubusercontent.com/efwfe/underhoods/main/scripts/install.sh | sh
 ```
 
+Homebrew でのインストール：
+
+```bash
+brew tap efwfe/underhoods https://github.com/efwfe/underhoods
+brew install efwfe/underhoods/underhoods
+uh setup
+```
+
 主なオプション：
 
 ```bash

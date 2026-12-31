@@ -14,6 +14,14 @@
 curl -fsSL https://raw.githubusercontent.com/efwfe/underhoods/main/scripts/install.sh | sh
 ```
 
+或使用 Homebrew 安装：
+
+```bash
+brew tap efwfe/underhoods https://github.com/efwfe/underhoods
+brew install efwfe/underhoods/underhoods
+uh setup
+```
+
 其他安装方式：
 
 ```bash

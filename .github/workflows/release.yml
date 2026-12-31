@@ -53,6 +53,13 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
+      - name: Checkout main branch for Formula update
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
@@ -67,3 +74,90 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: true
+
+      - name: Update Homebrew Formula in repo
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -eu
+          VERSION="${GITHUB_REF_NAME#v}"
+          sha_for() {
+            awk -v f="$1" '$2 == f { print $1; exit }' dist/SHA256SUMS.txt
+          }
+          MAC_ARM="$(sha_for uh-aarch64-apple-darwin.tar.gz)"
+          MAC_X64="$(sha_for uh-x86_64-apple-darwin.tar.gz)"
+          LIN_ARM="$(sha_for uh-aarch64-unknown-linux-gnu.tar.gz)"
+          LIN_X64="$(sha_for uh-x86_64-unknown-linux-gnu.tar.gz)"
+          mkdir -p Formula
+          cat > Formula/underhoods.rb <<EOF
+          class Underhoods < Formula
+            desc "Collect, classify, and analyze open-source GitHub project designs from the CLI"
+            homepage "https://github.com/efwfe/underhoods"
+            version "${VERSION}"
+
+            on_macos do
+              if Hardware::CPU.arm?
+                url "https://github.com/efwfe/underhoods/releases/download/v#{version}/uh-aarch64-apple-darwin.tar.gz"
+                sha256 "${MAC_ARM}"
+              else
+                url "https://github.com/efwfe/underhoods/releases/download/v#{version}/uh-x86_64-apple-darwin.tar.gz"
+                sha256 "${MAC_X64}"
+              end
+            end
+
+            on_linux do
+              if Hardware::CPU.arm?
+                url "https://github.com/efwfe/underhoods/releases/download/v#{version}/uh-aarch64-unknown-linux-gnu.tar.gz"
+                sha256 "${LIN_ARM}"
+              else
+                url "https://github.com/efwfe/underhoods/releases/download/v#{version}/uh-x86_64-unknown-linux-gnu.tar.gz"
+                sha256 "${LIN_X64}"
+              end
+            end
+
+            def install
+              bin.install "uh"
+              bin.install_symlink "uh" => "underhoods"
+            end
+
+            def caveats
+              <<~EOS
+                Run \`uh setup\` to initialize ~/.underhoods and install cross-agent skills.
+                Run \`uh mcp --install\` if you also want read-only MCP config for detected agents.
+              EOS
+            end
+
+            test do
+              assert_match version.to_s, shell_output("#{bin}/uh --version")
+            end
+          end
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet Formula/underhoods.rb || [ -n "$(git status --porcelain Formula/underhoods.rb)" ]; then
+            git add Formula/underhoods.rb
+            git commit -m "Chore: update Homebrew Formula to v${VERSION} [skip ci]"
+            git push origin main
+          fi
+
+      - name: Sync Formula to external homebrew-tap (optional)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          set -eu
+          if [ -z "${HOMEBREW_TAP_TOKEN:-}" ]; then
+            echo "HOMEBREW_TAP_TOKEN not set; skipping external efwfe/homebrew-tap sync."
+            exit 0
+          fi
+          VERSION="${GITHUB_REF_NAME#v}"
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/efwfe/homebrew-tap.git" /tmp/homebrew-tap
+          mkdir -p /tmp/homebrew-tap/Formula
+          cp Formula/underhoods.rb /tmp/homebrew-tap/Formula/underhoods.rb
+          cd /tmp/homebrew-tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain Formula/underhoods.rb)" ]; then
+            git add Formula/underhoods.rb
+            git commit -m "underhoods ${VERSION}"
+            git push origin HEAD
+          fi

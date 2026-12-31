@@ -14,6 +14,14 @@ GitHub Releases (`latest`)에서 사전 빌드된 바이너리를 `~/.local/bin/
 curl -fsSL https://raw.githubusercontent.com/efwfe/underhoods/main/scripts/install.sh | sh
 ```
 
+Homebrew로 설치:
+
+```bash
+brew tap efwfe/underhoods https://github.com/efwfe/underhoods
+brew install efwfe/underhoods/underhoods
+uh setup
+```
+
 주요 옵션:
 
 ```bash
