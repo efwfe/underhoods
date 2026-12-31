@@ -1552,3 +1552,42 @@ X
     assert_eq!(usage[0]["input_tokens"], 120);
     assert_eq!(usage[0]["output_tokens"], 30);
 }
+
+#[test]
+fn agent_command_and_cli_overrides() {
+    let e = env();
+    e.ok(&["init"]);
+    let info = e.json(&["agent", "--json"]);
+    assert!(info["presets"].as_array().unwrap().contains(&json!("pi")));
+
+    e.ok(&["agent", "use", "pi", "--model", "anthropic/claude-sonnet-4"]);
+    assert!(e.home().join("config.yaml.bak").is_file());
+    let after_use = e.json(&["agent", "--json"]);
+    assert_eq!(after_use["agent"]["preset"], "pi");
+    assert_eq!(after_use["agent"]["model"], "anthropic/claude-sonnet-4");
+
+    e.ok(&["agent", "reviewer", "codex", "--model", "o3"]);
+    let after_rev = e.json(&["agent", "--json"]);
+    assert_eq!(after_rev["agent"]["preset"], "pi");
+    assert_eq!(after_rev["reviewer"]["preset"], "codex");
+    assert_eq!(after_rev["reviewer"]["model"], "o3");
+
+    e.ok(&["agent", "reviewer", "--clear"]);
+    let after_clear = e.json(&["agent", "--json"]);
+    assert_eq!(after_clear["agent"]["preset"], "pi");
+    assert!(after_clear["reviewer"].is_null());
+
+    // Invalid --agent flag fails cleanly before running.
+    let err = e.fail(&["analyze", "widget", "--agent", "invalid", "--problem", P]);
+    assert!(err.contains("Unknown agent preset: invalid"), "{err}");
+
+    // Invalid UH_AGENT env var also fails cleanly when resolving effective config.
+    let o = e
+        .command(&["agent", "--json"])
+        .env("UH_AGENT", "invalid")
+        .output()
+        .unwrap();
+    assert!(!o.status.success());
+    let stderr = String::from_utf8_lossy(&o.stderr);
+    assert!(stderr.contains("Unknown agent preset: invalid"), "{stderr}");
+}

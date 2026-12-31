@@ -42,6 +42,30 @@ enum Kind {
 }
 
 #[derive(Subcommand)]
+enum AgentCmd {
+    /// Set default analysis agent preset (auto, claude, codex, gemini, opencode, pi)
+    Use {
+        /// Preset name (or "auto" to pick first available CLI in PATH)
+        preset: String,
+        /// Optional default model name
+        #[arg(long)]
+        model: Option<String>,
+    },
+    /// Set or clear an independent reviewer agent
+    Reviewer {
+        /// Reviewer preset name (auto, claude, codex, gemini, opencode, pi)
+        #[arg(required_unless_present = "clear")]
+        preset: Option<String>,
+        /// Optional reviewer model name
+        #[arg(long)]
+        model: Option<String>,
+        /// Clear independent reviewer and reuse the default agent
+        #[arg(long, conflicts_with_all = ["preset", "model"])]
+        clear: bool,
+    },
+}
+
+#[derive(Subcommand)]
 enum Cmd {
     /// Collect one or more GitHub repositories and classify them into domains
     Add {
@@ -60,6 +84,12 @@ enum Cmd {
         /// Number of repositories to analyze concurrently
         #[arg(long, short, default_value_t = 3, value_parser = clap::value_parser!(u8).range(1..=16))]
         jobs: u8,
+        /// Override agent preset for this run (or set UH_AGENT)
+        #[arg(long, requires = "analyze")]
+        agent: Option<String>,
+        /// Override model for this run (or set UH_MODEL)
+        #[arg(long, requires = "analyze")]
+        model: Option<String>,
     },
     /// Analyze one or more projects with an agent, validate, and import into the knowledge base
     Analyze {
@@ -89,6 +119,12 @@ enum Cmd {
         /// Print prompts without running the agent
         #[arg(long)]
         dry_run: bool,
+        /// Override agent preset for this run (or set UH_AGENT)
+        #[arg(long)]
+        agent: Option<String>,
+        /// Override model for this run (or set UH_MODEL)
+        #[arg(long)]
+        model: Option<String>,
     },
     /// Independently review existing analyses and revise flagged claims
     Review {
@@ -103,6 +139,12 @@ enum Cmd {
         /// Ignore previous checkpoint and restart from scratch
         #[arg(long)]
         fresh: bool,
+        /// Override agent preset for this run (or set UH_AGENT)
+        #[arg(long)]
+        agent: Option<String>,
+        /// Override model for this run (or set UH_MODEL)
+        #[arg(long)]
+        model: Option<String>,
     },
     /// Synthesize across all decisions of a problem to merge duplicate patterns and update narrative
     Synthesize {
@@ -121,6 +163,12 @@ enum Cmd {
         /// Ignore previous checkpoint and restart from scratch
         #[arg(long)]
         fresh: bool,
+        /// Override agent preset for this run (or set UH_AGENT)
+        #[arg(long)]
+        agent: Option<String>,
+        /// Override model for this run (or set UH_MODEL)
+        #[arg(long)]
+        model: Option<String>,
     },
     /// Mark two projects as the same lineage (counted once for consensus)
     Lineage {
@@ -242,6 +290,13 @@ enum Cmd {
     },
     /// Print self-discovery usage guide for AI agents
     Guide {
+        #[arg(long)]
+        json: bool,
+    },
+    /// View or switch the default analysis/review agent backend
+    Agent {
+        #[command(subcommand)]
+        action: Option<AgentCmd>,
         #[arg(long)]
         json: bool,
     },
@@ -514,7 +569,10 @@ fn run(cmd: Cmd) -> Result<()> {
             synthesize,
             domain,
             jobs,
+            agent,
+            model,
         } => {
+            agent::set_override(agent, model)?;
             check_domains(&home, &domain)?;
             let (mut ids, mut failed) = (vec![], 0);
             for repo in &repos {
@@ -561,7 +619,10 @@ fn run(cmd: Cmd) -> Result<()> {
             no_review,
             fresh,
             dry_run,
+            agent,
+            model,
         } => {
+            agent::set_override(agent, model)?;
             let mut ids = vec![];
             if pending {
                 if let Some(d) = &domain {
@@ -604,7 +665,10 @@ fn run(cmd: Cmd) -> Result<()> {
             pending,
             jobs,
             fresh,
+            agent,
+            model,
         } => {
+            agent::set_override(agent, model)?;
             let records = home.records()?;
             let mut ids = vec![];
             if pending {
@@ -637,7 +701,10 @@ fn run(cmd: Cmd) -> Result<()> {
             jobs,
             no_review,
             fresh,
+            agent,
+            model,
         } => {
+            agent::set_override(agent, model)?;
             let records = home.records()?;
             let mut ids = if pending {
                 synth::pending(&records)
@@ -972,6 +1039,97 @@ fn run(cmd: Cmd) -> Result<()> {
         Cmd::Guide { json } => {
             setup::print_guide(&home, json)?;
         }
+        Cmd::Agent { action, json } => match action {
+            None => {
+                let cfg = home.config()?;
+                let eff = agent::effective_config(&home, "write")?;
+                let eff_res = agent::resolve(&eff).ok();
+                let rev_res = cfg.reviewer.as_ref().and_then(|r| agent::resolve(r).ok());
+                let available = agent::detect_available();
+                let report = json!({
+                    "agent": {
+                        "preset": eff_res.as_ref().map(|r| r.preset.as_str()),
+                        "command": eff_res.as_ref().map(|r| r.command.as_str()),
+                        "model": eff.model,
+                        "executable_found": eff_res.as_ref().is_some_and(|r| agent::command_in_path(&r.command)),
+                    },
+                    "reviewer": rev_res.as_ref().map(|r| json!({
+                        "preset": r.preset,
+                        "command": r.command,
+                        "model": cfg.reviewer.as_ref().and_then(|c| c.model.as_deref()),
+                        "executable_found": agent::command_in_path(&r.command),
+                    })),
+                    "available_in_path": available,
+                    "presets": agent::KNOWN_PRESETS,
+                });
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                } else {
+                    if let Some(r) = &eff_res {
+                        let model_s = eff
+                            .model
+                            .as_deref()
+                            .map(|m| format!(" (model: {m})"))
+                            .unwrap_or_default();
+                        let state = if agent::command_in_path(&r.command) {
+                            "ok"
+                        } else {
+                            "not found in PATH"
+                        };
+                        println!("Default agent: {} -> {}{model_s} [{state}]", r.preset, r.command);
+                    }
+                    if let Some(r) = &rev_res {
+                        let model_s = cfg
+                            .reviewer
+                            .as_ref()
+                            .and_then(|c| c.model.as_deref())
+                            .map(|m| format!(" (model: {m})"))
+                            .unwrap_or_default();
+                        let state = if agent::command_in_path(&r.command) {
+                            "ok"
+                        } else {
+                            "not found in PATH"
+                        };
+                        println!("Reviewer:      {} -> {}{model_s} [{state}]", r.preset, r.command);
+                    } else {
+                        println!("Reviewer:      (same as default agent)");
+                    }
+                    println!(
+                        "Detected CLIs: {}",
+                        if available.is_empty() {
+                            "none".into()
+                        } else {
+                            available.join(", ")
+                        }
+                    );
+                    println!("Presets:       {}", agent::KNOWN_PRESETS.join(", "));
+                }
+            }
+            Some(AgentCmd::Use { preset, model }) => {
+                let model_label = model.clone();
+                let chosen = agent::set_default(&home, &preset, model)?;
+                let m = model_label
+                    .map(|s| format!(" (model: {s})"))
+                    .unwrap_or_default();
+                println!("Default agent set to {chosen}{m}");
+            }
+            Some(AgentCmd::Reviewer {
+                preset,
+                model,
+                clear,
+            }) => {
+                let model_label = model.clone();
+                match agent::set_reviewer(&home, preset.as_deref(), model, clear)? {
+                    Some(chosen) => {
+                        let m = model_label
+                            .map(|s| format!(" (model: {s})"))
+                            .unwrap_or_default();
+                        println!("Reviewer set to {chosen}{m}");
+                    }
+                    None => println!("Reviewer cleared (will reuse default agent)"),
+                }
+            }
+        },
     }
     Ok(())
 }

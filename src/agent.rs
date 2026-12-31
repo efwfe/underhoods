@@ -230,13 +230,155 @@ pub fn resolve(cfg: &AgentConfig) -> Result<ResolvedAgent> {
 pub fn preset_yaml(preset: &str) -> Result<String> {
     if !KNOWN_PRESETS.contains(&preset) {
         bail!(
-            "未知的 preset：{preset}。可选：{}",
-            KNOWN_PRESETS.join("、")
+            "Unknown preset: {preset}. Available: {}",
+            KNOWN_PRESETS.join(", ")
         );
     }
     Ok(format!(
         "agent:\n  preset: {preset}\n  timeout_minutes: 60\n  retries: 2\n  retry_wait_seconds: 30\n"
     ))
+}
+
+#[derive(Default, Clone)]
+struct AgentOverride {
+    preset: Option<String>,
+    model: Option<String>,
+}
+
+static OVERRIDE: Mutex<AgentOverride> = Mutex::new(AgentOverride {
+    preset: None,
+    model: None,
+});
+
+/// 解析 preset 名（支持 `auto` 自动检测 PATH 中首个可用的内置 CLI）。
+pub fn pick_preset(preset: &str) -> Result<String> {
+    let p = preset.trim();
+    if p == "auto" {
+        let found = detect_available();
+        let Some(first) = found.first() else {
+            bail!(
+                "No built-in agent CLI found in PATH ({})",
+                KNOWN_PRESETS.join(", ")
+            );
+        };
+        return Ok((*first).to_string());
+    }
+    if !KNOWN_PRESETS.contains(&p) {
+        bail!(
+            "Unknown agent preset: {p}. Available: auto, {}",
+            KNOWN_PRESETS.join(", ")
+        );
+    }
+    Ok(p.to_string())
+}
+
+/// 设置本次进程内的 agent / model 临时覆盖（优先于 UH_AGENT / UH_MODEL 和 config.yaml）。
+pub fn set_override(preset: Option<String>, model: Option<String>) -> Result<()> {
+    let resolved_preset = match preset.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(p) => Some(pick_preset(p)?),
+        None => None,
+    };
+    let resolved_model = model.map(|m| m.trim().to_string()).filter(|m| !m.is_empty());
+    let mut g = OVERRIDE.lock().unwrap_or_else(|e| e.into_inner());
+    g.preset = resolved_preset;
+    g.model = resolved_model;
+    Ok(())
+}
+
+/// 按优先级计算实际使用的 agent 配置：CLI 参数 > 环境变量（UH_AGENT / UH_MODEL）> config.yaml。
+pub fn effective_config(home: &Home, role: &str) -> Result<AgentConfig> {
+    let cfg = home.config()?;
+    let base = match cfg.reviewer {
+        Some(r) if role == "review" => r,
+        _ => cfg.agent,
+    };
+    let ov = OVERRIDE.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let env_preset = env::var("UH_AGENT").ok().filter(|s| !s.trim().is_empty());
+    let env_model = env::var("UH_MODEL").ok().filter(|s| !s.trim().is_empty());
+    let chosen_preset = ov.preset.or(env_preset);
+    let chosen_model = ov.model.or(env_model);
+
+    let mut out = if let Some(p) = chosen_preset {
+        let p = pick_preset(&p)?;
+        AgentConfig {
+            preset: Some(p),
+            command: String::new(),
+            args: vec![],
+            extra_args: vec![],
+            model: None,
+            prompt_via: None,
+            env_remove: vec![],
+            timeout_minutes: base.timeout_minutes,
+            retries: base.retries,
+            retry_wait_seconds: base.retry_wait_seconds,
+        }
+    } else {
+        base
+    };
+    if let Some(m) = chosen_model {
+        out.model = Some(m);
+    }
+    Ok(out)
+}
+
+fn backup_config(path: &Path) -> Result<()> {
+    if path.is_file() {
+        let bak = std::path::PathBuf::from(format!("{}.bak", path.display()));
+        fs::copy(path, &bak).with_context(|| format!("Failed to backup {}", bak.display()))?;
+    }
+    Ok(())
+}
+
+fn preset_agent_config(preset: &str, model: Option<String>, base: &AgentConfig) -> Result<AgentConfig> {
+    let p = pick_preset(preset)?;
+    Ok(AgentConfig {
+        preset: Some(p),
+        command: String::new(),
+        args: vec![],
+        extra_args: vec![],
+        model: model.filter(|m| !m.trim().is_empty()),
+        prompt_via: None,
+        env_remove: vec![],
+        timeout_minutes: base.timeout_minutes,
+        retries: base.retries,
+        retry_wait_seconds: base.retry_wait_seconds,
+    })
+}
+
+/// 持久化更新默认分析后端（保留 reviewer 配置，自动备份原文件）。
+pub fn set_default(home: &Home, preset: &str, model: Option<String>) -> Result<String> {
+    let mut cfg = home.config()?;
+    let next = preset_agent_config(preset, model, &cfg.agent)?;
+    let chosen = next.preset.clone().unwrap_or_default();
+    cfg.agent = next;
+    let path = home.root.join("config.yaml");
+    backup_config(&path)?;
+    crate::home::write_atomic(&path, &serde_yaml_ng::to_string(&cfg)?)?;
+    Ok(chosen)
+}
+
+/// 持久化更新或清除独立复核后端（保留 agent 配置，自动备份原文件）。
+pub fn set_reviewer(
+    home: &Home,
+    preset: Option<&str>,
+    model: Option<String>,
+    clear: bool,
+) -> Result<Option<String>> {
+    let mut cfg = home.config()?;
+    let chosen = if clear {
+        cfg.reviewer = None;
+        None
+    } else {
+        let p = preset.context("Missing reviewer preset")?;
+        let next = preset_agent_config(p, model, &cfg.agent)?;
+        let name = next.preset.clone();
+        cfg.reviewer = Some(next);
+        name
+    };
+    let path = home.root.join("config.yaml");
+    backup_config(&path)?;
+    crate::home::write_atomic(&path, &serde_yaml_ng::to_string(&cfg)?)?;
+    Ok(chosen)
 }
 
 /// 检查命令是否可执行（支持绝对/相对路径和 PATH 查找）。
@@ -633,11 +775,7 @@ pub fn call(
     repo: &Path,
     prompt: &str,
 ) -> Result<()> {
-    let cfg = home.config()?;
-    let cfg = match cfg.reviewer {
-        Some(r) if role == "review" => r,
-        _ => cfg.agent,
-    };
+    let cfg = effective_config(home, role)?;
     let resolved = resolve(&cfg)?;
     let mut wait = cfg.retry_wait_seconds;
     for attempt in 0.. {
@@ -805,5 +943,56 @@ mod tests {
 
         let bad: AgentConfig = serde_yaml_ng::from_str("preset: unknown\n").unwrap();
         assert!(resolve(&bad).is_err());
+    }
+
+    #[test]
+    fn set_default_and_reviewer_preserve_each_other() {
+        let tmp = env::temp_dir().join(format!("uh-agent-cfg-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        let home = Home { root: tmp.clone() };
+        fs::write(tmp.join("config.yaml"), preset_yaml("claude").unwrap()).unwrap();
+
+        let chosen = set_default(&home, "pi", Some("anthropic/claude-sonnet-4".into())).unwrap();
+        assert_eq!(chosen, "pi");
+        assert!(tmp.join("config.yaml.bak").is_file());
+
+        let rev = set_reviewer(&home, Some("codex"), Some("o3".into()), false).unwrap();
+        assert_eq!(rev.as_deref(), Some("codex"));
+        let cfg = home.config().unwrap();
+        assert_eq!(cfg.agent.preset.as_deref(), Some("pi"));
+        assert_eq!(cfg.agent.model.as_deref(), Some("anthropic/claude-sonnet-4"));
+        assert_eq!(cfg.reviewer.as_ref().unwrap().preset.as_deref(), Some("codex"));
+        assert_eq!(cfg.reviewer.as_ref().unwrap().model.as_deref(), Some("o3"));
+
+        let cleared = set_reviewer(&home, None, None, true).unwrap();
+        assert!(cleared.is_none());
+        let cfg2 = home.config().unwrap();
+        assert_eq!(cfg2.agent.preset.as_deref(), Some("pi"));
+        assert!(cfg2.reviewer.is_none());
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn effective_config_applies_override_and_preserves_timeouts() {
+        let tmp = env::temp_dir().join(format!("uh-agent-ov-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        let home = Home { root: tmp.clone() };
+        fs::write(
+            tmp.join("config.yaml"),
+            "agent:\n  preset: claude\n  timeout_minutes: 42\n  retries: 5\n  retry_wait_seconds: 9\n",
+        )
+        .unwrap();
+
+        set_override(Some("pi".into()), Some("my-model".into())).unwrap();
+        let eff = effective_config(&home, "write").unwrap();
+        assert_eq!(eff.preset.as_deref(), Some("pi"));
+        assert_eq!(eff.model.as_deref(), Some("my-model"));
+        assert_eq!((eff.timeout_minutes, eff.retries, eff.retry_wait_seconds), (42, 5, 9));
+        set_override(None, None).unwrap();
+
+        let _ = fs::remove_dir_all(&tmp);
     }
 }

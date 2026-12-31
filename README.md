@@ -21,8 +21,19 @@ Other options:
 ./scripts/install.sh --version v0.2.0     # Pin a specific release
 ./scripts/install.sh --from-source        # Build locally with Rust (cargo install)
 uh setup --mcp                            # Also register read-only MCP config for detected agents
-uh setup --agent auto                     # Detect installed agent CLI and write config.yaml
+uh agent                                  # Show current agent, reviewer, and detected CLIs
+uh agent use pi                           # Switch default analysis agent (auto, claude, codex, gemini, opencode, pi)
+uh agent use codex --model o3             # Switch default agent and model
+uh agent reviewer claude                  # Use a separate agent for independent review (--clear to reset)
 uh doctor --json                          # Check binary, data dir, skills, MCP, and backends
+```
+
+You can also override the backend for a single run without editing `config.yaml`:
+
+```bash
+uh analyze repo --agent pi
+uh analyze repo --agent codex --model o3
+UH_AGENT=pi uh analyze repo
 ```
 
 ## Quick Start

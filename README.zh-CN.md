@@ -29,8 +29,19 @@ uh setup                                  # 初始化数据目录并分发跨 Ag
 
 ```bash
 uh setup --mcp                            # 同时为已探测到的 agent 写入只读 MCP 配置
-uh setup --agent auto                     # 自动检测 PATH 中的 agent CLI 并写入 config.yaml
+uh agent                                  # 查看当前分析/复核后端与 PATH 中可用的 agent CLI
+uh agent use pi                           # 一键切换默认分析后端（auto/claude/codex/gemini/opencode/pi）
+uh agent use codex --model o3             # 同时指定默认模型
+uh agent reviewer claude                  # 单独设置独立复核后端（--clear 恢复复用默认后端）
 uh doctor --json                          # 诊断二进制、数据目录、Skill、MCP 和后端状态
+```
+
+也可以在单次命令中临时覆盖后端（不修改 `config.yaml`）：
+
+```bash
+uh analyze repo --agent pi
+uh analyze repo --agent codex --model o3
+UH_AGENT=pi uh analyze repo
 ```
 
 ### 让任意 Agent 获取 underhoods

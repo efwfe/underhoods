@@ -19,30 +19,31 @@ const CONFIG: &str = include_str!("../assets/config.yaml");
 
 pub const KINDS: [&str; 4] = ["project", "problem", "decision", "pattern"];
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Config {
     pub agent: AgentConfig,
     /// 复核用的 agent，默认与 agent 相同。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reviewer: Option<AgentConfig>,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct AgentConfig {
-    /// 预设名：claude | codex | gemini | opencode | custom。
-    #[serde(default)]
+    /// 预设名：claude | codex | gemini | opencode | pi | custom。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preset: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub command: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub args: Vec<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub extra_args: Vec<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
     /// 提示词传入方式：stdin（默认）| arg | file。
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_via: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub env_remove: Vec<String>,
     #[serde(default = "timeout")]
     pub timeout_minutes: u64,
@@ -279,13 +280,23 @@ impl Home {
         for (name, text, over) in [
             ("domains.yaml", DOMAINS, false),
             ("AGENTS.md", AGENTS, refresh),
-            // 最后写入：它的存在表示初始化已完成。
-            ("config.yaml", CONFIG, false),
         ] {
             let p = self.root.join(name);
             if over || !p.exists() {
                 write_atomic(&p, text)?;
             }
+        }
+        // 最后写入：它的存在表示初始化已完成。
+        // 首次初始化时若 claude 不可用，自动选用 PATH 中已安装的首个内置 agent。
+        let cfg_path = self.root.join("config.yaml");
+        if !cfg_path.exists() {
+            let found = crate::agent::detect_available();
+            let text = if found.contains(&"claude") || found.is_empty() {
+                CONFIG.to_string()
+            } else {
+                crate::agent::preset_yaml(found[0])?
+            };
+            write_atomic(&cfg_path, &text)?;
         }
         Ok(())
     }
