@@ -113,11 +113,13 @@ uh analyze repo --agent codex --model o3 -l low
 UH_AGENT=pi UH_LEVEL=high uh analyze repo
 ```
 
-每条记录（`project` / `problem` / `decision` / `pattern`）均包含 `## Learn` 学习板块（可借鉴设计、陷阱与验证清单），并自动汇总到 `knowledge/views/learn.md`：
+每条记录（`project` / `problem` / `decision` / `pattern`）均包含 `## Learn` 学习板块（可借鉴设计、陷阱与验证清单），并自动汇总到 `knowledge/views/learn.md`。在终端中运行 `uh learn` 会启动交互式 TUI 阅读器（支持 `/` 搜索、`1-5` 分类切换、`m` 切换 Learn 卡片/全文、`f` 全屏、鼠标滚轮）：
 
 ```bash
-uh learn                                  # 浏览全部模块的 Learn 概览（支持 --domain、--json）
-uh learn <id>                             # 查看指定项目、问题、决策或模式的 Learn 卡片
+uh learn                                  # 打开交互式 TUI 阅读器（支持 --domain）
+uh learn <id>                             # 直接打开指定项目/问题/决策/模式的文档
+uh learn <id> --plain                     # 纯文本输出（管道/非 TTY 下自动启用）
+uh learn <id> --json                      # JSON 输出，供脚本和 agent 使用
 ```
 
 长耗时任务（`add --analyze`、`analyze`、`review`、`synthesize`）支持后台运行：

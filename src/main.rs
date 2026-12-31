@@ -16,6 +16,7 @@ mod setup;
 mod skill;
 mod stats;
 mod synth;
+mod tui;
 
 use analyze::{Mode, Options};
 use anyhow::{bail, Context, Result};
@@ -363,13 +364,16 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// View the Learn card for a module (project, problem, decision, or pattern), or an overview
+    /// View Learn cards in an interactive terminal TUI (or plain/JSON output)
     Learn {
         /// Record id, owner/repo, or GitHub URL (omit for overview)
         id: Option<String>,
         /// Filter overview by domain
         #[arg(long)]
         domain: Option<String>,
+        /// Disable interactive TUI and print plain Markdown/text
+        #[arg(long)]
+        plain: bool,
         #[arg(long)]
         json: bool,
     },
@@ -1335,8 +1339,17 @@ fn run(cmd: Cmd) -> Result<()> {
                 println!("Removed {n} finished job(s)");
             }
         },
-        Cmd::Learn { id, domain, json } => {
-            learn::print(&home, id.as_deref(), domain.as_deref(), json)?;
+        Cmd::Learn {
+            id,
+            domain,
+            plain,
+            json,
+        } => {
+            if json || plain || !std::io::IsTerminal::is_terminal(&std::io::stdout()) {
+                learn::print(&home, id.as_deref(), domain.as_deref(), json)?;
+            } else {
+                tui::run(&home, id.as_deref(), domain.as_deref())?;
+            }
         }
     }
     Ok(())

@@ -1,6 +1,6 @@
 [package]
 name = "underhoods"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 rust-version = "1.89"
 description = "Collect, classify, and analyze open-source GitHub project designs from the CLI"
@@ -13,10 +13,12 @@ path = "src/main.rs"
 anyhow = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 clap = { version = "4", features = ["derive"] }
+crossterm = "0.28"
 ctrlc = { version = "3", features = ["termination"] }
 include_dir = "0.7"
 jsonschema = { version = "0.30", default-features = false }
 libc = "0.2"
+ratatui = { version = "0.29", default-features = false, features = ["crossterm"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_yaml_ng = "0.10"

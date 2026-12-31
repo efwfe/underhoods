@@ -6,6 +6,167 @@ use crate::{
 };
 use anyhow::{bail, Result};
 use serde_json::{json, Value};
+use std::fmt::Write as _;
+
+/// 供 TUI 阅读器使用的结构化条目。
+#[derive(Clone, Debug)]
+pub struct LearnItem {
+    pub id: String,
+    pub kind: String,
+    pub title: String,
+    pub has_learn: bool,
+    pub learn_text: String,
+    pub full_text: String,
+    pub search_haystack: String,
+}
+
+fn push_bullets_md(out: &mut String, heading: &str, v: &Value) {
+    let items: Vec<&str> = v
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    if items.is_empty() {
+        return;
+    }
+    let _ = writeln!(out, "\n### {heading}");
+    for i in items {
+        let _ = writeln!(out, "- {i}");
+    }
+}
+
+fn format_learn_markdown(c: &Value) -> String {
+    let mut out = String::new();
+    let kind = c["kind"].as_str().unwrap_or("");
+    let title = c["name"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| c["id"].as_str().unwrap_or(""));
+    let _ = writeln!(out, "# {title}  `[{kind}]` `{}`", c["id"].as_str().unwrap_or(""));
+
+    if let Some(learn) = c["learn"].as_str() {
+        let _ = writeln!(out, "\n## Learn\n\n{learn}");
+    }
+    match kind {
+        "project" => {
+            if !c["metaphor"].as_str().unwrap_or("").is_empty() {
+                let _ = writeln!(out, "\n### Mental Model\n{}", c["metaphor"].as_str().unwrap_or(""));
+            }
+            push_bullets_md(&mut out, "Invariants", &c["invariants"]);
+            push_bullets_md(&mut out, "Non-goals", &c["non_goals"]);
+            push_bullets_md(&mut out, "Breakdowns / Pitfalls", &c["breakdowns"]);
+            if let Some(decs) = c["decisions"].as_array() {
+                if !decs.is_empty() {
+                    let _ = writeln!(out, "\n### Related Decisions");
+                    for d in decs {
+                        let _ = writeln!(
+                            out,
+                            "- **{}** (`{}`): {}",
+                            d["problem"].as_str().unwrap_or(""),
+                            d["id"].as_str().unwrap_or(""),
+                            d["summary"].as_str().unwrap_or("")
+                        );
+                    }
+                }
+            }
+        }
+        "decision" => {
+            let s = c["summary"].as_str().unwrap_or("");
+            if !s.is_empty() {
+                let _ = writeln!(out, "\n### Summary\n{s}");
+            }
+            push_bullets_md(&mut out, "Benefits", &c["benefits"]);
+            push_bullets_md(&mut out, "Costs", &c["costs"]);
+            push_bullets_md(&mut out, "Limitations", &c["limitations"]);
+        }
+        "problem" => {
+            let s = c["scenario"].as_str().unwrap_or("");
+            if !s.is_empty() {
+                let _ = writeln!(out, "\n### Scenario\n{s}");
+            }
+            push_bullets_md(&mut out, "Forces", &c["forces"]);
+            let wh = c["why_hard"].as_str().unwrap_or("");
+            if !wh.is_empty() {
+                let _ = writeln!(out, "\n### Why Hard\n{wh}");
+            }
+            let b = c["boundary"].as_str().unwrap_or("");
+            if !b.is_empty() {
+                let _ = writeln!(out, "\n### Boundary\n{b}");
+            }
+        }
+        _ => {
+            let s = c["intent"].as_str().unwrap_or("");
+            if !s.is_empty() {
+                let _ = writeln!(out, "\n### Intent\n{s}");
+            }
+            push_bullets_md(&mut out, "Use When", &c["use_when"]);
+            push_bullets_md(&mut out, "Avoid When", &c["avoid_when"]);
+            push_bullets_md(&mut out, "Tradeoffs", &c["tradeoffs"]);
+        }
+    }
+    out
+}
+
+pub fn load_items(home: &Home, domain: Option<&str>) -> Result<Vec<LearnItem>> {
+    let entries = home.entries()?;
+    let records = home.records()?;
+    let in_domain = |r: &Record| -> bool {
+        let Some(want) = domain else { return true };
+        let by_proj = |id: &str| {
+            entries
+                .iter()
+                .any(|e| e.id == id && e.domains.iter().any(|d| d == want))
+        };
+        match r.kind.as_str() {
+            "project" => by_proj(r.id()),
+            "decision" => by_proj(r.str("project")),
+            _ => true,
+        }
+    };
+    let rank = |k: &str| match k {
+        "project" => 0,
+        "problem" => 1,
+        "decision" => 2,
+        _ => 3,
+    };
+    let mut filtered: Vec<&Record> = records.iter().filter(|r| in_domain(r)).collect();
+    filtered.sort_by(|a, b| rank(&a.kind).cmp(&rank(&b.kind)).then_with(|| a.id().cmp(b.id())));
+
+    let mut out = Vec::with_capacity(filtered.len());
+    for r in filtered {
+        let c = record_card(r, &records);
+        let title = if !r.str("name").is_empty() {
+            r.str("name").to_string()
+        } else {
+            r.id().to_string()
+        };
+        let subtitle = ["metaphor", "summary", "scenario", "intent"]
+            .iter()
+            .map(|k| r.str(k))
+            .find(|s| !s.is_empty())
+            .unwrap_or("")
+            .to_string();
+        let learn_text = format_learn_markdown(&c);
+        let raw_file = std::fs::read_to_string(&r.path).unwrap_or_else(|_| r.body.clone());
+        let full_text = format!("# {title}  `[{}]` `{}`\n\n{raw_file}", r.kind, r.id());
+        let search_haystack = format!(
+            "{} {} {} {} {}",
+            r.kind, r.id(), title, subtitle, r.body
+        )
+        .to_lowercase();
+        out.push(LearnItem {
+            id: r.id().to_string(),
+            kind: r.kind.clone(),
+            title,
+            has_learn: c["learn"].is_string(),
+            learn_text,
+            full_text,
+            search_haystack,
+        });
+    }
+    Ok(out)
+}
 
 /// 从 Markdown 正文中提取 `## Learn`（忽略大小写）章节内容。
 pub fn extract_section(body: &str) -> Option<String> {

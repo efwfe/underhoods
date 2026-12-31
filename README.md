@@ -105,11 +105,13 @@ uh analyze repo --agent codex --model o3 -l low
 UH_AGENT=pi UH_LEVEL=high uh analyze repo
 ```
 
-Every record (`project`, `problem`, `decision`, `pattern`) includes a `## Learn` section with actionable takeaways, pitfalls, and verification checklists:
+Every record (`project`, `problem`, `decision`, `pattern`) includes a `## Learn` section with actionable takeaways, pitfalls, and verification checklists. Running `uh learn` in a terminal opens an interactive TUI document reader (supports `/` search, `1-5` tabs, `m` Learn/Full toggle, `f` fullscreen, mouse scroll):
 
 ```bash
-uh learn                                  # Overview of all Learn cards (supports --domain, --json)
-uh learn <id>                             # Detailed Learn card for a project, problem, decision, or pattern
+uh learn                                  # Open interactive TUI Learn reader (supports --domain)
+uh learn <id>                             # Open TUI directly on a specific record
+uh learn <id> --plain                     # Print plain text (auto-enabled when piped)
+uh learn <id> --json                      # Structured JSON for scripts and agents
 ```
 
 Run long-running commands (`add --analyze`, `analyze`, `review`, `synthesize`) detached in the background:
