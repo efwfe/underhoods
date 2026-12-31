@@ -10,6 +10,7 @@ uh search "checkpoint resume" --json          # Keyword search (space-separated 
 uh search "retry" --kind pattern --json       # Filter to reusable patterns
 uh list --domain ai-agent --json              # List collected projects in a domain
 uh domains --json                             # List all domains and project counts
+uh learn [id] --json                          # View Learn card or overview across modules
 uh show <id> --json                           # Read a full record
 ```
 

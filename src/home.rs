@@ -43,6 +43,9 @@ pub struct AgentConfig {
     /// 提示词传入方式：stdin（默认）| arg | file。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_via: Option<String>,
+    /// 分析等级：low | medium | high | xhigh。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub env_remove: Vec<String>,
     #[serde(default = "timeout")]

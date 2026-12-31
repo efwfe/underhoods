@@ -557,6 +557,7 @@ pub fn rebuild(home: &Home) -> Result<()> {
         ("limitations.md", lim),
         ("pattern-index.md", idx),
         ("domains.md", dv),
+        ("learn.md", crate::learn::render_view(&records)),
     ] {
         write_atomic(&views.join(f), &t)?;
     }

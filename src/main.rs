@@ -6,6 +6,7 @@ mod domain;
 mod github;
 mod home;
 mod jobs;
+mod learn;
 mod lineage;
 mod mcp;
 mod pipeline;
@@ -51,6 +52,14 @@ enum AgentCmd {
         /// Optional default model name
         #[arg(long)]
         model: Option<String>,
+        /// Optional default analysis level: low, medium, high, xhigh
+        #[arg(long, short = 'l')]
+        level: Option<String>,
+    },
+    /// Set default analysis depth level (low, medium, high, xhigh)
+    Level {
+        /// Analysis level: low, medium, high, xhigh
+        level: String,
     },
     /// Set or clear an independent reviewer agent
     Reviewer {
@@ -113,6 +122,9 @@ enum Cmd {
         /// Override model for this run (or set UH_MODEL)
         #[arg(long, requires = "analyze")]
         model: Option<String>,
+        /// Analysis depth level: low, medium, high, xhigh (or set UH_LEVEL)
+        #[arg(long, short = 'l', requires = "analyze")]
+        level: Option<String>,
         /// Run in background and return a job id immediately
         #[arg(long, short = 'b', requires = "analyze")]
         background: bool,
@@ -151,6 +163,9 @@ enum Cmd {
         /// Override model for this run (or set UH_MODEL)
         #[arg(long)]
         model: Option<String>,
+        /// Analysis depth level: low, medium, high, xhigh (or set UH_LEVEL)
+        #[arg(long, short = 'l')]
+        level: Option<String>,
         /// Run in background and return a job id immediately
         #[arg(long, short = 'b', conflicts_with = "dry_run")]
         background: bool,
@@ -174,6 +189,9 @@ enum Cmd {
         /// Override model for this run (or set UH_MODEL)
         #[arg(long)]
         model: Option<String>,
+        /// Analysis depth level: low, medium, high, xhigh (or set UH_LEVEL)
+        #[arg(long, short = 'l')]
+        level: Option<String>,
         /// Run in background and return a job id immediately
         #[arg(long, short = 'b')]
         background: bool,
@@ -201,6 +219,9 @@ enum Cmd {
         /// Override model for this run (or set UH_MODEL)
         #[arg(long)]
         model: Option<String>,
+        /// Analysis depth level: low, medium, high, xhigh (or set UH_LEVEL)
+        #[arg(long, short = 'l')]
+        level: Option<String>,
         /// Run in background and return a job id immediately
         #[arg(long, short = 'b')]
         background: bool,
@@ -339,6 +360,16 @@ enum Cmd {
     Jobs {
         #[command(subcommand)]
         action: Option<JobsCmd>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// View the Learn card for a module (project, problem, decision, or pattern), or an overview
+    Learn {
+        /// Record id, owner/repo, or GitHub URL (omit for overview)
+        id: Option<String>,
+        /// Filter overview by domain
+        #[arg(long)]
+        domain: Option<String>,
         #[arg(long)]
         json: bool,
     },
@@ -633,9 +664,11 @@ fn run(cmd: Cmd) -> Result<()> {
             jobs,
             agent,
             model,
+            level,
             background,
         } => {
-            agent::set_override(agent, model)?;
+            agent::set_override(agent, model, level)?;
+            let eff_level = agent::effective_level(&home)?;
             check_domains(&home, &domain)?;
             if background {
                 let label = if repos.len() == 1 {
@@ -659,9 +692,10 @@ fn run(cmd: Cmd) -> Result<()> {
                 let opt = Options {
                     mode: Mode::Analyze,
                     problems: vec![],
-                    review: true,
+                    review: eff_level.default_review(),
                     fresh: false,
                     jobs: jobs.into(),
+                    level: eff_level,
                 };
                 run_analysis(&home, &ids, &opt, synthesize)?;
             } else {
@@ -692,9 +726,11 @@ fn run(cmd: Cmd) -> Result<()> {
             dry_run,
             agent,
             model,
+            level,
             background,
         } => {
-            agent::set_override(agent, model)?;
+            agent::set_override(agent, model, level)?;
+            let eff_level = agent::effective_level(&home)?;
             let mut ids = vec![];
             if pending {
                 if let Some(d) = &domain {
@@ -727,15 +763,16 @@ fn run(cmd: Cmd) -> Result<()> {
             }
             if dry_run {
                 for id in &ids {
-                    println!("{}", analyze::preview(&home, id, &problems)?);
+                    println!("{}", analyze::preview(&home, id, &problems, eff_level)?);
                 }
             } else {
                 let opt = Options {
                     mode: Mode::Analyze,
                     problems,
-                    review: !no_review,
+                    review: !no_review && eff_level.default_review(),
                     fresh,
                     jobs: jobs.into(),
+                    level: eff_level,
                 };
                 run_analysis(&home, &ids, &opt, synthesize)?;
             }
@@ -747,9 +784,11 @@ fn run(cmd: Cmd) -> Result<()> {
             fresh,
             agent,
             model,
+            level,
             background,
         } => {
-            agent::set_override(agent, model)?;
+            agent::set_override(agent, model, level)?;
+            let eff_level = agent::effective_level(&home)?;
             let records = home.records()?;
             let mut ids = vec![];
             if pending {
@@ -781,6 +820,7 @@ fn run(cmd: Cmd) -> Result<()> {
                 review: true,
                 fresh,
                 jobs: jobs.into(),
+                level: eff_level,
             };
             run_analysis(&home, &ids, &opt, false)?;
         }
@@ -792,9 +832,10 @@ fn run(cmd: Cmd) -> Result<()> {
             fresh,
             agent,
             model,
+            level,
             background,
         } => {
-            agent::set_override(agent, model)?;
+            agent::set_override(agent, model, level)?;
             let records = home.records()?;
             let mut ids = if pending {
                 synth::pending(&records)
@@ -1141,6 +1182,7 @@ fn run(cmd: Cmd) -> Result<()> {
             None => {
                 let cfg = home.config()?;
                 let eff = agent::effective_config(&home, "write")?;
+                let eff_level = agent::effective_level(&home)?;
                 let eff_res = agent::resolve(&eff).ok();
                 let rev_res = cfg.reviewer.as_ref().and_then(|r| agent::resolve(r).ok());
                 let available = agent::detect_available();
@@ -1149,6 +1191,7 @@ fn run(cmd: Cmd) -> Result<()> {
                         "preset": eff_res.as_ref().map(|r| r.preset.as_str()),
                         "command": eff_res.as_ref().map(|r| r.command.as_str()),
                         "model": eff.model,
+                        "level": eff_level.as_str(),
                         "executable_found": eff_res.as_ref().is_some_and(|r| agent::command_in_path(&r.command)),
                     },
                     "reviewer": rev_res.as_ref().map(|r| json!({
@@ -1159,6 +1202,7 @@ fn run(cmd: Cmd) -> Result<()> {
                     })),
                     "available_in_path": available,
                     "presets": agent::KNOWN_PRESETS,
+                    "levels": agent::KNOWN_LEVELS,
                 });
                 if json {
                     println!("{}", serde_json::to_string_pretty(&report)?);
@@ -1174,7 +1218,12 @@ fn run(cmd: Cmd) -> Result<()> {
                         } else {
                             "not found in PATH"
                         };
-                        println!("Default agent: {} -> {}{model_s} [{state}]", r.preset, r.command);
+                        println!(
+                            "Default agent: {} -> {}{model_s} [level: {}] [{state}]",
+                            r.preset,
+                            r.command,
+                            eff_level.as_str()
+                        );
                     }
                     if let Some(r) = &rev_res {
                         let model_s = cfg
@@ -1201,15 +1250,28 @@ fn run(cmd: Cmd) -> Result<()> {
                         }
                     );
                     println!("Presets:       {}", agent::KNOWN_PRESETS.join(", "));
+                    println!("Levels:        {}", agent::KNOWN_LEVELS.join(", "));
                 }
             }
-            Some(AgentCmd::Use { preset, model }) => {
+            Some(AgentCmd::Use {
+                preset,
+                model,
+                level,
+            }) => {
                 let model_label = model.clone();
-                let chosen = agent::set_default(&home, &preset, model)?;
+                let level_label = level.clone();
+                let chosen = agent::set_default(&home, &preset, model, level)?;
                 let m = model_label
                     .map(|s| format!(" (model: {s})"))
                     .unwrap_or_default();
-                println!("Default agent set to {chosen}{m}");
+                let l = level_label
+                    .map(|s| format!(" [level: {s}]"))
+                    .unwrap_or_default();
+                println!("Default agent set to {chosen}{m}{l}");
+            }
+            Some(AgentCmd::Level { level }) => {
+                let chosen = agent::set_level(&home, &level)?;
+                println!("Default analysis level set to {}", chosen.as_str());
             }
             Some(AgentCmd::Reviewer {
                 preset,
@@ -1273,6 +1335,9 @@ fn run(cmd: Cmd) -> Result<()> {
                 println!("Removed {n} finished job(s)");
             }
         },
+        Cmd::Learn { id, domain, json } => {
+            learn::print(&home, id.as_deref(), domain.as_deref(), json)?;
+        }
     }
     Ok(())
 }

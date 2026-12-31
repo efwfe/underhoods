@@ -5,6 +5,7 @@
 # 可选字段：
 #   preset: 预设名（省略时按 command/args 原样执行，兼容旧配置）
 #   model: 传给 agent 的模型名（如 --model <name>）
+#   level: 默认分析深度等级（low | medium | high | xhigh，默认 medium）
 #   extra_args: 追加到参数末尾的额外参数列表
 #   prompt_via: 提示词传入方式，可选 stdin（默认）、arg、file
 #   env_remove: 启动前清理的环境变量列表

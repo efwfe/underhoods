@@ -1376,7 +1376,7 @@ fn e_mcp_helper() {
     // 通知没有响应，所以共 11 条响应。
     assert_eq!(lines.len(), 11);
     assert_eq!(lines[0]["result"]["serverInfo"]["name"], "underhoods");
-    assert_eq!(lines[1]["result"]["tools"].as_array().unwrap().len(), 5);
+    assert_eq!(lines[1]["result"]["tools"].as_array().unwrap().len(), 6);
     assert_eq!(lines[2]["result"]["isError"], false);
     assert!(lines[3]["result"]["content"][0]["text"]
         .as_str()
@@ -1385,7 +1385,7 @@ fn e_mcp_helper() {
     assert_eq!(lines[4]["result"]["isError"], false);
     assert_eq!(lines[5]["result"]["isError"], false);
     assert_eq!(lines[6]["result"]["isError"], false);
-    assert_eq!(lines[7]["result"]["resources"].as_array().unwrap().len(), 6);
+    assert_eq!(lines[7]["result"]["resources"].as_array().unwrap().len(), 7);
     assert!(lines[8]["result"]["contents"][0]["text"]
         .as_str()
         .unwrap()
@@ -1617,4 +1617,35 @@ fn background_analyze_and_jobs_management() {
     assert!(e.ok(&["jobs", "logs", id]).contains("没有待分析的项目"));
     assert!(e.ok(&["jobs", "clean"]).contains("Removed 1"));
     assert_eq!(e.json(&["jobs", "--json"]).as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn learn_section_and_analysis_levels() {
+    let e = env();
+    e.ok(&["init"]);
+    e.ok(&["rebuild"]);
+    assert!(e.home().join("knowledge/views/learn.md").is_file());
+
+    let ov = e.json(&["learn", "--json"]);
+    assert!(ov["projects"].as_array().unwrap().len() >= 3);
+    assert!(!ov["patterns"].as_array().unwrap().is_empty());
+
+    let proj = e.json(&["learn", "smolagents", "--json"]);
+    assert_eq!(proj["kind"], "project");
+    assert_eq!(proj["id"], "smolagents");
+    assert!(!proj["decisions"].as_array().unwrap().is_empty());
+
+    let pat = e.json(&["learn", "step-budget", "--json"]);
+    assert_eq!(pat["kind"], "pattern");
+
+    e.ok(&["agent", "level", "high"]);
+    let info = e.json(&["agent", "--json"]);
+    assert_eq!(info["agent"]["level"], "high");
+
+    let dry = e.ok(&["analyze", "smolagents", "--dry-run", "--level", "xhigh"]);
+    assert!(dry.contains("分析等级：xhigh"), "{dry}");
+    assert!(dry.contains("## Learn"), "{dry}");
+
+    let err = e.fail(&["analyze", "smolagents", "--dry-run", "--level", "invalid"]);
+    assert!(err.contains("Unknown analysis level: invalid"), "{err}");
 }

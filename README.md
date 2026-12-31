@@ -24,16 +24,24 @@ uh setup --mcp                            # Also register read-only MCP config f
 uh agent                                  # Show current agent, reviewer, and detected CLIs
 uh agent use pi                           # Switch default analysis agent (auto, claude, codex, gemini, opencode, pi)
 uh agent use codex --model o3             # Switch default agent and model
+uh agent level high                       # Set default analysis level (low, medium, high, xhigh)
 uh agent reviewer claude                  # Use a separate agent for independent review (--clear to reset)
 uh doctor --json                          # Check binary, data dir, skills, MCP, and backends
 ```
 
-You can also override the backend for a single run without editing `config.yaml`:
+You can also override the backend or analysis depth for a single run without editing `config.yaml`:
 
 ```bash
-uh analyze repo --agent pi
-uh analyze repo --agent codex --model o3
-UH_AGENT=pi uh analyze repo
+uh analyze repo --agent pi --level xhigh
+uh analyze repo --agent codex --model o3 -l low
+UH_AGENT=pi UH_LEVEL=high uh analyze repo
+```
+
+Every record (`project`, `problem`, `decision`, `pattern`) includes a `## Learn` section with actionable takeaways, pitfalls, and verification checklists:
+
+```bash
+uh learn                                  # Overview of all Learn cards (supports --domain, --json)
+uh learn <id>                             # Detailed Learn card for a project, problem, decision, or pattern
 ```
 
 Run long-running commands (`add --analyze`, `analyze`, `review`, `synthesize`) detached in the background:
@@ -89,7 +97,7 @@ uh mcp                                       # Start read-only stdio MCP server
   - `uh install-skill --target claude,pi,cursor` / `--target all`
   - `uh install-skill --dir /custom/skills` — custom agent directory
   - `uh install-skill --list` / `--uninstall`
-- **Read-Only MCP Server**: `uh mcp` speaks stdio JSON-RPC 2.0 with read-only tools (`uh_search`, `uh_show`, `uh_list`, `uh_domains`, `uh_guide`) and resources (`uh://guide`, `uh://index`, `uh://views/*`, `uh://record/{kind}/{id}`).
+- **Read-Only MCP Server**: `uh mcp` speaks stdio JSON-RPC 2.0 with read-only tools (`uh_search`, `uh_show`, `uh_list`, `uh_domains`, `uh_learn`, `uh_guide`) and resources (`uh://guide`, `uh://index`, `uh://views/*`, `uh://record/{kind}/{id}`).
   - `uh mcp --print-config` — print `mcpServers` JSON snippet
   - `uh mcp --install` — safely merge into detected agent configs (creates `.bak` backups); supports `--target claude,cursor,gemini,windsurf,codex,pi,all`
 

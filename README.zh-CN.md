@@ -32,16 +32,24 @@ uh setup --mcp                            # 同时为已探测到的 agent 写�
 uh agent                                  # 查看当前分析/复核后端与 PATH 中可用的 agent CLI
 uh agent use pi                           # 一键切换默认分析后端（auto/claude/codex/gemini/opencode/pi）
 uh agent use codex --model o3             # 同时指定默认模型
+uh agent level high                       # 设置默认分析等级（low / medium / high / xhigh）
 uh agent reviewer claude                  # 单独设置独立复核后端（--clear 恢复复用默认后端）
 uh doctor --json                          # 诊断二进制、数据目录、Skill、MCP 和后端状态
 ```
 
-也可以在单次命令中临时覆盖后端（不修改 `config.yaml`）：
+也可以在单次命令中临时覆盖后端与分析等级（不修改 `config.yaml`）：
 
 ```bash
-uh analyze repo --agent pi
-uh analyze repo --agent codex --model o3
-UH_AGENT=pi uh analyze repo
+uh analyze repo --agent pi --level xhigh
+uh analyze repo --agent codex --model o3 -l low
+UH_AGENT=pi UH_LEVEL=high uh analyze repo
+```
+
+每条记录（`project` / `problem` / `decision` / `pattern`）均包含 `## Learn` 学习板块（可借鉴设计、陷阱与验证清单），并自动汇总到 `knowledge/views/learn.md`：
+
+```bash
+uh learn                                  # 浏览全部模块的 Learn 概览（支持 --domain、--json）
+uh learn <id>                             # 查看指定项目、问题、决策或模式的 Learn 卡片
 ```
 
 长耗时任务（`add --analyze`、`analyze`、`review`、`synthesize`）支持后台运行：
@@ -62,7 +70,7 @@ uh jobs clean                             # 清理已结束的任务记录与日
   - `uh install-skill --target claude,pi,cursor` / `--target all`
   - `uh install-skill --dir /custom/skills`：安装到任意自定义 agent 目录
   - `uh install-skill --list` / `--uninstall`
-- **只读 MCP Server**：`uh mcp` 提供 stdio JSON-RPC 2.0 服务，仅暴露只读查询工具（`uh_search`、`uh_show`、`uh_list`、`uh_domains`、`uh_guide`）和只读 Resources（`uh://guide`、`uh://index`、`uh://views/*`、`uh://record/{kind}/{id}`）。
+- **只读 MCP Server**：`uh mcp` 提供 stdio JSON-RPC 2.0 服务，仅暴露只读查询工具（`uh_search`、`uh_show`、`uh_list`、`uh_domains`、`uh_learn`、`uh_guide`）和只读 Resources（`uh://guide`、`uh://index`、`uh://views/*`、`uh://record/{kind}/{id}`）。
   - `uh mcp --print-config`：打印标准 `mcpServers` JSON 配置片段
   - `uh mcp --install`：为已探测到的 agent（自动备份原文件）合并写入 MCP 配置；支持 `--target claude,cursor,gemini,windsurf,codex,pi,all`
 

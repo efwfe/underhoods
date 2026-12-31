@@ -41,6 +41,58 @@ pub struct ResolvedAgent {
 }
 
 pub const KNOWN_PRESETS: [&str; 5] = ["claude", "codex", "gemini", "opencode", "pi"];
+pub const KNOWN_LEVELS: [&str; 4] = ["low", "medium", "high", "xhigh"];
+
+/// 分析深度等级：影响问题数量、默认复核策略、提示词深度要求以及支持的 agent 推理参数。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Level {
+    Low,
+    Medium,
+    High,
+    Xhigh,
+}
+
+impl Level {
+    pub fn parse(s: &str) -> Result<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "low" => Ok(Self::Low),
+            "medium" => Ok(Self::Medium),
+            "high" => Ok(Self::High),
+            "xhigh" => Ok(Self::Xhigh),
+            other => bail!(
+                "Unknown analysis level: {other}. Available: {}",
+                KNOWN_LEVELS.join(", ")
+            ),
+        }
+    }
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::High => "high",
+            Self::Xhigh => "xhigh",
+        }
+    }
+    pub fn max_problems(self) -> usize {
+        match self {
+            Self::Low => 1,
+            Self::Medium => 3,
+            Self::High => 5,
+            Self::Xhigh => 8,
+        }
+    }
+    pub fn default_review(self) -> bool {
+        !matches!(self, Self::Low)
+    }
+    pub fn prompt_guidance(self) -> &'static str {
+        match self {
+            Self::Low => "快速概览（low）：depth 可标 partial；聚焦入口与主干决策，给出 1-2 条最关键的 code 证据即可，Learn 板块精炼总结 2-3 条核心要点。",
+            Self::Medium => "标准分析（medium）：追踪关键调用路径并核对主要分支；每个结论附 code/doc 证据，记录主要代价与局限；Learn 板块写出可借鉴设计、常见陷阱与关键源码入口。",
+            Self::High => "深度分析（high）：尽量追踪端到端主路径（满足条件时 depth 标 full），覆盖异常处理、边界条件与配置项；结合 issue 寻找反证；Learn 板块给出具体取舍、改造建议与动手验证练习。",
+            Self::Xhigh => "极深分析（xhigh）：追求 depth: full，完整追踪主路径与关键子系统、并发/状态/恢复边界、测试与 issue 反证；每条决策尽量对比备选方案并给出最小实现骨架；Learn 板块需详细、可落地、可直接指导架构评审。",
+        }
+    }
+}
 
 fn preset_defaults(
     preset: &str,
@@ -212,6 +264,28 @@ pub fn resolve(cfg: &AgentConfig) -> Result<ResolvedAgent> {
         Some(other) => bail!("无效的 prompt_via：{other}。可选：stdin、arg、file"),
     };
 
+    if let Some(level_raw) = cfg.level.as_deref().filter(|s| !s.trim().is_empty()) {
+        let lvl = Level::parse(level_raw)?;
+        if cfg.args.is_empty() {
+            match label.as_str() {
+                "pi" => {
+                    args.push("--thinking".into());
+                    args.push(lvl.as_str().into());
+                }
+                "codex" => {
+                    let pos = if args.last().is_some_and(|a| a == "-") {
+                        args.len() - 1
+                    } else {
+                        args.len()
+                    };
+                    args.insert(pos, "-c".into());
+                    args.insert(pos + 1, format!("model_reasoning_effort=\"{}\"", lvl.as_str()));
+                }
+                _ => {}
+            }
+        }
+    }
+
     if label == "pi" && cfg.args.is_empty() {
         args.push("@prompt.md".into());
         args.push("请严格按照 prompt.md 中的说明完成任务。".into());
@@ -243,11 +317,13 @@ pub fn preset_yaml(preset: &str) -> Result<String> {
 struct AgentOverride {
     preset: Option<String>,
     model: Option<String>,
+    level: Option<Level>,
 }
 
 static OVERRIDE: Mutex<AgentOverride> = Mutex::new(AgentOverride {
     preset: None,
     model: None,
+    level: None,
 });
 
 /// 解析 preset 名（支持 `auto` 自动检测 PATH 中首个可用的内置 CLI）。
@@ -272,20 +348,48 @@ pub fn pick_preset(preset: &str) -> Result<String> {
     Ok(p.to_string())
 }
 
-/// 设置本次进程内的 agent / model 临时覆盖（优先于 UH_AGENT / UH_MODEL 和 config.yaml）。
-pub fn set_override(preset: Option<String>, model: Option<String>) -> Result<()> {
+/// 设置本次进程内的 agent / model / level 临时覆盖（优先于环境变量和 config.yaml）。
+pub fn set_override(
+    preset: Option<String>,
+    model: Option<String>,
+    level: Option<String>,
+) -> Result<()> {
     let resolved_preset = match preset.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         Some(p) => Some(pick_preset(p)?),
         None => None,
     };
     let resolved_model = model.map(|m| m.trim().to_string()).filter(|m| !m.is_empty());
+    let resolved_level = match level.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(l) => Some(Level::parse(l)?),
+        None => None,
+    };
     let mut g = OVERRIDE.lock().unwrap_or_else(|e| e.into_inner());
     g.preset = resolved_preset;
     g.model = resolved_model;
+    g.level = resolved_level;
     Ok(())
 }
 
-/// 按优先级计算实际使用的 agent 配置：CLI 参数 > 环境变量（UH_AGENT / UH_MODEL）> config.yaml。
+/// 按优先级计算实际分析等级：CLI `--level` > `UH_LEVEL` > `config.yaml` > `medium`。
+pub fn effective_level(home: &Home) -> Result<Level> {
+    let ov = OVERRIDE.lock().unwrap_or_else(|e| e.into_inner()).level;
+    if let Some(l) = ov {
+        return Ok(l);
+    }
+    if let Ok(env_l) = env::var("UH_LEVEL") {
+        if !env_l.trim().is_empty() {
+            return Level::parse(&env_l);
+        }
+    }
+    if let Some(cfg_l) = home.config()?.agent.level {
+        if !cfg_l.trim().is_empty() {
+            return Level::parse(&cfg_l);
+        }
+    }
+    Ok(Level::Medium)
+}
+
+/// 按优先级计算实际使用的 agent 配置：CLI 参数 > 环境变量（UH_AGENT / UH_MODEL / UH_LEVEL）> config.yaml。
 pub fn effective_config(home: &Home, role: &str) -> Result<AgentConfig> {
     let cfg = home.config()?;
     let base = match cfg.reviewer {
@@ -295,8 +399,14 @@ pub fn effective_config(home: &Home, role: &str) -> Result<AgentConfig> {
     let ov = OVERRIDE.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let env_preset = env::var("UH_AGENT").ok().filter(|s| !s.trim().is_empty());
     let env_model = env::var("UH_MODEL").ok().filter(|s| !s.trim().is_empty());
+    let env_level = env::var("UH_LEVEL").ok().filter(|s| !s.trim().is_empty());
     let chosen_preset = ov.preset.or(env_preset);
     let chosen_model = ov.model.or(env_model);
+    let chosen_level = match (ov.level, env_level) {
+        (Some(l), _) => Some(l),
+        (None, Some(s)) => Some(Level::parse(&s)?),
+        (None, None) => None,
+    };
 
     let mut out = if let Some(p) = chosen_preset {
         let p = pick_preset(&p)?;
@@ -307,6 +417,7 @@ pub fn effective_config(home: &Home, role: &str) -> Result<AgentConfig> {
             extra_args: vec![],
             model: None,
             prompt_via: None,
+            level: base.level.clone(),
             env_remove: vec![],
             timeout_minutes: base.timeout_minutes,
             retries: base.retries,
@@ -317,6 +428,9 @@ pub fn effective_config(home: &Home, role: &str) -> Result<AgentConfig> {
     };
     if let Some(m) = chosen_model {
         out.model = Some(m);
+    }
+    if let Some(l) = chosen_level {
+        out.level = Some(l.as_str().to_string());
     }
     Ok(out)
 }
@@ -329,8 +443,17 @@ fn backup_config(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn preset_agent_config(preset: &str, model: Option<String>, base: &AgentConfig) -> Result<AgentConfig> {
+fn preset_agent_config(
+    preset: &str,
+    model: Option<String>,
+    level: Option<String>,
+    base: &AgentConfig,
+) -> Result<AgentConfig> {
     let p = pick_preset(preset)?;
+    let lvl = match level {
+        Some(s) if !s.trim().is_empty() => Some(Level::parse(&s)?.as_str().to_string()),
+        _ => base.level.clone(),
+    };
     Ok(AgentConfig {
         preset: Some(p),
         command: String::new(),
@@ -338,6 +461,7 @@ fn preset_agent_config(preset: &str, model: Option<String>, base: &AgentConfig) 
         extra_args: vec![],
         model: model.filter(|m| !m.trim().is_empty()),
         prompt_via: None,
+        level: lvl,
         env_remove: vec![],
         timeout_minutes: base.timeout_minutes,
         retries: base.retries,
@@ -346,15 +470,31 @@ fn preset_agent_config(preset: &str, model: Option<String>, base: &AgentConfig) 
 }
 
 /// 持久化更新默认分析后端（保留 reviewer 配置，自动备份原文件）。
-pub fn set_default(home: &Home, preset: &str, model: Option<String>) -> Result<String> {
+pub fn set_default(
+    home: &Home,
+    preset: &str,
+    model: Option<String>,
+    level: Option<String>,
+) -> Result<String> {
     let mut cfg = home.config()?;
-    let next = preset_agent_config(preset, model, &cfg.agent)?;
+    let next = preset_agent_config(preset, model, level, &cfg.agent)?;
     let chosen = next.preset.clone().unwrap_or_default();
     cfg.agent = next;
     let path = home.root.join("config.yaml");
     backup_config(&path)?;
     crate::home::write_atomic(&path, &serde_yaml_ng::to_string(&cfg)?)?;
     Ok(chosen)
+}
+
+/// 持久化更新默认分析等级（low | medium | high | xhigh），自动备份原文件。
+pub fn set_level(home: &Home, level: &str) -> Result<Level> {
+    let lvl = Level::parse(level)?;
+    let mut cfg = home.config()?;
+    cfg.agent.level = Some(lvl.as_str().to_string());
+    let path = home.root.join("config.yaml");
+    backup_config(&path)?;
+    crate::home::write_atomic(&path, &serde_yaml_ng::to_string(&cfg)?)?;
+    Ok(lvl)
 }
 
 /// 持久化更新或清除独立复核后端（保留 agent 配置，自动备份原文件）。
@@ -370,7 +510,7 @@ pub fn set_reviewer(
         None
     } else {
         let p = preset.context("Missing reviewer preset")?;
-        let next = preset_agent_config(p, model, &cfg.agent)?;
+        let next = preset_agent_config(p, model, None, &cfg.agent)?;
         let name = next.preset.clone();
         cfg.reviewer = Some(next);
         name
@@ -953,9 +1093,14 @@ mod tests {
         let home = Home { root: tmp.clone() };
         fs::write(tmp.join("config.yaml"), preset_yaml("claude").unwrap()).unwrap();
 
-        let chosen = set_default(&home, "pi", Some("anthropic/claude-sonnet-4".into())).unwrap();
+        let chosen = set_default(&home, "pi", Some("anthropic/claude-sonnet-4".into()), Some("high".into())).unwrap();
         assert_eq!(chosen, "pi");
         assert!(tmp.join("config.yaml.bak").is_file());
+        assert_eq!(home.config().unwrap().agent.level.as_deref(), Some("high"));
+
+        let lvl = set_level(&home, "xhigh").unwrap();
+        assert_eq!(lvl, Level::Xhigh);
+        assert_eq!(home.config().unwrap().agent.level.as_deref(), Some("xhigh"));
 
         let rev = set_reviewer(&home, Some("codex"), Some("o3".into()), false).unwrap();
         assert_eq!(rev.as_deref(), Some("codex"));
@@ -986,12 +1131,27 @@ mod tests {
         )
         .unwrap();
 
-        set_override(Some("pi".into()), Some("my-model".into())).unwrap();
+        set_override(Some("pi".into()), Some("my-model".into()), Some("xhigh".into())).unwrap();
         let eff = effective_config(&home, "write").unwrap();
         assert_eq!(eff.preset.as_deref(), Some("pi"));
         assert_eq!(eff.model.as_deref(), Some("my-model"));
+        assert_eq!(eff.level.as_deref(), Some("xhigh"));
         assert_eq!((eff.timeout_minutes, eff.retries, eff.retry_wait_seconds), (42, 5, 9));
-        set_override(None, None).unwrap();
+        let r = resolve(&eff).unwrap();
+        assert!(r.args.windows(2).any(|w| w == ["--thinking", "xhigh"]));
+        set_override(None, None, None).unwrap();
+
+        let codex: AgentConfig =
+            serde_yaml_ng::from_str("preset: codex\nlevel: high\n").unwrap();
+        let rc = resolve(&codex).unwrap();
+        assert!(rc
+            .args
+            .windows(2)
+            .any(|w| w == ["-c", "model_reasoning_effort=\"high\""]));
+        assert!(Level::parse("invalid").is_err());
+        assert_eq!(Level::Low.max_problems(), 1);
+        assert!(!Level::Low.default_review());
+        assert_eq!(Level::Xhigh.max_problems(), 8);
 
         let _ = fs::remove_dir_all(&tmp);
     }

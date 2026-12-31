@@ -1,7 +1,7 @@
 //! 内置只读 MCP Server（stdio JSON-RPC 2.0）及多 Agent MCP 配置生成/合并安装。
 use crate::{
     home::{valid_id, write_atomic, Home, KINDS},
-    search, setup,
+    learn, search, setup,
 };
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
@@ -298,6 +298,17 @@ fn tool_definitions() -> Value {
             }
         },
         {
+            "name": "uh_learn",
+            "description": "Return the Learn card for a project, problem, decision, or pattern (or an overview when id is omitted).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "string", "description": "Optional record id, owner/repo, or GitHub URL" },
+                    "domain": { "type": "string", "description": "Optional domain filter for overview mode" }
+                }
+            }
+        },
+        {
             "name": "uh_guide",
             "description": "Return underhoods (uh) usage guide, data directory path, and recommended query workflow.",
             "inputSchema": {
@@ -329,6 +340,10 @@ fn call_tool(home: &Home, name: &str, args: &Value) -> Result<String> {
             Value::Array(crate::list_data(home, domain, label)?)
         }
         "uh_domains" => Value::Array(crate::domains_data(home)?),
+        "uh_learn" => match args["id"].as_str() {
+            Some(id) => learn::card(home, id)?,
+            None => learn::overview(home, args["domain"].as_str())?,
+        },
         "uh_guide" => setup::guide_data(home)?,
         _ => bail!("Unknown tool: {name}"),
     };
@@ -372,6 +387,12 @@ fn resource_list() -> Value {
             "name": "domains view",
             "description": "Domain-grouped overview",
             "mimeType": "text/markdown"
+        },
+        {
+            "uri": "uh://views/learn",
+            "name": "learn view",
+            "description": "Aggregated Learn cards across all projects, problems, decisions, and patterns",
+            "mimeType": "text/markdown"
         }
     ])
 }
@@ -389,7 +410,8 @@ fn read_resource(home: &Home, uri: &str) -> Result<(&'static str, String)> {
         "uh://views/comparison"
         | "uh://views/pattern-index"
         | "uh://views/limitations"
-        | "uh://views/domains" => {
+        | "uh://views/domains"
+        | "uh://views/learn" => {
             let name = uri.trim_start_matches("uh://views/");
             let path = home.knowledge().join("views").join(format!("{name}.md"));
             Ok(("text/markdown", fs::read_to_string(path)?))

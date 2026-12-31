@@ -30,6 +30,7 @@ pub fn guide_data(home: &Home) -> Result<Value> {
             {"cmd": "uh show <id> --json", "purpose": "Show a full record and related decisions"},
             {"cmd": "uh list [--domain <d>] [--label <l>] --json", "purpose": "List collected projects with analysis and review status"},
             {"cmd": "uh domains --json", "purpose": "List all domains and project counts"},
+            {"cmd": "uh learn [id] [--domain <d>] --json", "purpose": "Show Learn cards or overview across modules"},
             {"cmd": "uh check --json", "purpose": "Validate knowledge records, evidence, and pending review/synthesis"},
             {"cmd": "uh doctor --json", "purpose": "Diagnose binary, data dir, Skill, MCP, and agent backend status"}
         ],
