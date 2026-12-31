@@ -48,4 +48,13 @@ uh mcp                                       # 읽기 전용 stdio MCP 서버 �
 - **크로스 에이전트 Skill**: `~/.agents/skills/underhoods/SKILL.md`를 단일 원본(SSOT)으로 삼아 감지된 에이전트(Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Windsurf, Pi)에 심볼릭 링크합니다.
 - **읽기 전용 MCP 서버**: `uh mcp`는 `uh_search`, `uh_show`, `uh_list`, `uh_domains`, `uh_guide` 도구와 `uh://` 리소스를 제공합니다. `uh mcp --install`로 기존 설정을 `.bak` 백업 후 안전하게 병합합니다.
 
+## 제거
+
+```bash
+uh install-skill --uninstall --target all   # 설치된 Skill 및 심볼릭 링크 제거
+rm -f ~/.local/bin/uh ~/.local/bin/underhoods
+```
+
+`uh mcp --install` 또는 `uh setup --mcp`를 실행했다면 해당 에이전트 설정 파일에서 `underhoods` 항목(`~/.codex/config.toml`은 `[mcp_servers.underhoods]`)을 삭제하세요. 로컬 데이터까지 삭제하려면 `rm -rf ~/.underhoods`를 실행합니다.
+
 데이터 경로는 `~/.underhoods`(기존 `~/.unders` 존재 시 자동 호환, `UNDERHOODS_HOME`으로 재정의 가능)입니다. 자세한 내용은 [English](README.md) / [简体中文](README.zh-CN.md) 및 [`protocol/SPEC.md`](protocol/SPEC.md)를 참고하세요.

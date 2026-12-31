@@ -89,6 +89,21 @@ Stored as plain text in `~/.underhoods` (falls back to legacy `~/.unders` if it 
 | `protocol/`, `method/`, `templates/` | Schema, methodology, and record templates |
 | `repos/`, `staging/`, `backup/`, `locks/` | Cloned repos, drafts, overwritten backups, write locks |
 
+## Uninstall
+
+```bash
+uh install-skill --uninstall --target all   # Remove installed skills and symlinks
+rm -f ~/.local/bin/uh ~/.local/bin/underhoods
+```
+
+If you ran `uh mcp --install` or `uh setup --mcp`, remove the `underhoods` entry from your agent's MCP config (`~/.claude.json`, `~/.cursor/mcp.json`, `~/.gemini/settings.json`, `~/.codeium/windsurf/mcp_config.json`, `~/.pi/agent/mcp.json`, or `[mcp_servers.underhoods]` in `~/.codex/config.toml`).
+
+To also delete all local data and cloned repositories:
+
+```bash
+rm -rf ~/.underhoods
+```
+
 ## Development
 
 ```bash

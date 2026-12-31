@@ -117,6 +117,21 @@ GitHub 标签匹配计 3 分，项目名和描述里的关键词计 1 分，两�
 
 首次使用时会写入 smolagents、LangGraph 和 OpenAI Agents SDK 的分析。smolagents 完整追踪了主路径，并经过独立复核；另外两个只追踪了部分路径，还没有复核，可以执行 `uh review langgraph openai-agents-python`。
 
+## 卸载
+
+```bash
+uh install-skill --uninstall --target all   # 移除已安装的 Skill 与软链
+rm -f ~/.local/bin/uh ~/.local/bin/underhoods
+```
+
+如果之前执行过 `uh mcp --install` 或 `uh setup --mcp`，从对应 agent 的 MCP 配置文件中删除 `underhoods` 项即可（`~/.claude.json`、`~/.cursor/mcp.json`、`~/.gemini/settings.json`、`~/.codeium/windsurf/mcp_config.json`、`~/.pi/agent/mcp.json`，或 `~/.codex/config.toml` 中的 `[mcp_servers.underhoods]`）。
+
+如需同时删除全部本地数据和已克隆仓库：
+
+```bash
+rm -rf ~/.underhoods
+```
+
 ## 开发
 
 ```bash

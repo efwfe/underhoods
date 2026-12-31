@@ -48,4 +48,13 @@ uh mcp                                       # 読み取り専用 stdio MCP サ�
 - **クロスエージェント Skill**：`~/.agents/skills/underhoods/SKILL.md` を SSOT とし、検出したエージェント（Claude Code、Codex、Cursor、Gemini CLI、OpenCode、Windsurf、Pi）へシンボリックリンクします。
 - **読み取り専用 MCP Server**：`uh mcp` は `uh_search` / `uh_show` / `uh_list` / `uh_domains` / `uh_guide` ツールと `uh://` リソースを提供します。`uh mcp --install` で既存設定をバックアップしたうえでマージできます。
 
+## アンインストール
+
+```bash
+uh install-skill --uninstall --target all   # Skill とシンボリックリンクを削除
+rm -f ~/.local/bin/uh ~/.local/bin/underhoods
+```
+
+`uh mcp --install` または `uh setup --mcp` を実行した場合は、該当エージェントの設定ファイルから `underhoods` エントリ（`~/.codex/config.toml` は `[mcp_servers.underhoods]`）を削除してください。ローカルデータも削除する場合は `rm -rf ~/.underhoods` を実行します。
+
 データ保存先は `~/.underhoods`（既存の `~/.unders` があれば自動互換、`UNDERHOODS_HOME` で変更可能）です。詳細は [English](README.md) / [简体中文](README.zh-CN.md) および [`protocol/SPEC.md`](protocol/SPEC.md) を参照してください。
