@@ -1,25 +1,25 @@
 class Underhoods < Formula
   desc "Collect, classify, and analyze open-source GitHub project designs from the CLI"
   homepage "https://github.com/efwfe/underhoods"
-  version "0.5.0"
+  version "0.6.0"
 
   on_macos do
     if Hardware::CPU.arm?
       url "https://github.com/efwfe/underhoods/releases/download/v#{version}/uh-aarch64-apple-darwin.tar.gz"
-      sha256 "c0fece7cef49c6380ada8bee1c9c15eb4baaa4d487228394554ff5d18d3a7a42"
+      sha256 "0e7739ad5afcbc266cadd01999b7e32e822891c1e528fdb3c3e3d153b2ee420c"
     else
       url "https://github.com/efwfe/underhoods/releases/download/v#{version}/uh-x86_64-apple-darwin.tar.gz"
-      sha256 "7928baaa9492ba0279e07fe658925f58c0f25e01001e37b7b91cf9ad79128c92"
+      sha256 "73771fccf35ffba073bed8c5a42def4f9e7c46d2107d1e414a08d4bf3a264136"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
       url "https://github.com/efwfe/underhoods/releases/download/v#{version}/uh-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "fce5bc3f7fe8cdb1b8908d02a10b2f00e5d97d17afdde2e93a008bf79259849d"
+      sha256 "e3cc53dd7b9fdcd7ded23b6381adab9cb8f30e55afb8142dfdd821acc01b7a12"
     else
       url "https://github.com/efwfe/underhoods/releases/download/v#{version}/uh-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "8ebb24b6b27ea5a4395593b32b44a121139ddde85dfec39f993598e4b3c010f7"
+      sha256 "a66b8174aeea6b3a1e8429ef01e80069b860ab0625786e3a8db079beb0a8505a"
     end
   end
 
