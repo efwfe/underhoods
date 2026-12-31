@@ -12,7 +12,7 @@ usage() {
   cat <<EOF
 用法: scripts/install.sh [选项]
 
-默认从 GitHub Releases (${REPO}) 的 latest 下载预编译二进制并安装/更新到 ~/.local/bin/unders。
+默认从 GitHub Releases (${REPO}) 的 latest 下载预编译二进制并安装/更新到 ~/.local/bin/unders（同时创建简写软链 ud -> unders）。
 重复执行同一条命令即可更新到最新版本（不会覆盖你的知识库数据）。
 
 选项:
@@ -166,6 +166,9 @@ else
   mv -f "${TMP_BIN}" "${BIN_PATH}"
   echo "已安装到 ${BIN_PATH}"
 fi
+
+ln -sf unders "${PREFIX}/bin/ud"
+echo "已创建简写命令 ${PREFIX}/bin/ud -> unders"
 
 case ":${PATH}:" in
   *":${PREFIX}/bin:"*) ;;

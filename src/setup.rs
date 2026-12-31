@@ -13,6 +13,7 @@ pub fn guide_data(home: &Home) -> Result<Value> {
         .unwrap_or_else(|_| include_str!("../assets/AGENTS.md").to_string());
     Ok(json!({
         "name": "unders",
+        "aliases": ["ud"],
         "version": env!("CARGO_PKG_VERSION"),
         "home": home.root,
         "index": home.root.join("index.json"),

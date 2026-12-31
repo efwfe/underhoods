@@ -10,6 +10,8 @@
 curl -fsSL https://raw.githubusercontent.com/efwfe/unders/main/scripts/install.sh | sh
 ```
 
+安装脚本会同时创建简写软链 `ud -> unders`，之后 `ud add`、`ud search`、`ud show` 等与 `unders` 完全等价。
+
 其他安装方式：
 
 ```bash
