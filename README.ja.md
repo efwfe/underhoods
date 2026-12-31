@@ -6,6 +6,38 @@
 
 GitHub リポジトリを収集・自動分類し、コーディングエージェントで設計判断を分析します。分析結果は根拠付きの知識レコードとして保存され、人間にも AI エージェントにも検索・参照できます。
 
+## アーキテクチャ
+
+```mermaid
+flowchart LR
+    subgraph Collect["1. 収集と分類"]
+        GH["GitHub リポジトリ"] --> ADD["uh add"]
+        ADD --> REG["registry/ + repos/"]
+    end
+
+    subgraph Analyze["2. 分析・レビュー・統合"]
+        REG --> RUN["uh analyze (-l low/medium/high/xhigh, -b)"]
+        RUN --> AGT["Agent (Claude / Codex / Gemini / OpenCode / Pi)"]
+        AGT --> CHK["コード根拠検証 + 独立レビュー"]
+        CHK --> SYN["uh synthesize"]
+        SYN --> KB["knowledge/ (project, problem, decision, pattern + Learn)"]
+        KB --> VIEW["views/ (comparison, learn, patterns) + index.json"]
+    end
+
+    subgraph Consume["3. あらゆる環境で利用"]
+        VIEW --> CLI["CLI (uh search / show / learn / guide --json)"]
+        VIEW --> SKL["クロスエージェント Skill (~/.agents/skills/underhoods)"]
+        VIEW --> MCP["読み取り専用 MCP (uh mcp)"]
+    end
+```
+
+## ユースケース
+
+1. **設計前のトレードオフ調査**：`uh search "checkpoint resume" --json` → `uh learn <id>` → `uh show <decision>` で根拠と制約を確認。
+2. **バックグラウンド分析**：`uh agent use pi` の後、`uh add owner/repo --analyze -l high -b`、`uh jobs logs <id> -f` で進捗確認。
+3. **複数プロジェクトの横断比較**：`uh analyze a b c --problem state-persistence -j 3 --synthesize`。
+4. **全エージェントへ共有**：`uh setup`（Skill 配布）と任意の `uh mcp --install`（読み取り専用 MCP）。
+
 ## インストールと更新
 
 GitHub Releases (`latest`) から事前ビルド済みバイナリを `~/.local/bin/uh` にインストールします（エイリアス `~/.local/bin/underhoods -> uh` も作成）。**同じコマンドを再実行するだけで最新版に更新**でき、既存データは上書きされません。

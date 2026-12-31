@@ -6,6 +6,67 @@
 
 Collect GitHub repositories, classify them into domains automatically, and analyze their design decisions with coding agents. Findings are stored as evidence-backed records for both human study and AI agent lookup.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Collect["1. Collect & Classify"]
+        GH["GitHub Repos"] --> ADD["uh add"]
+        ADD --> REG["registry/ + repos/"]
+    end
+
+    subgraph Analyze["2. Analyze, Verify & Synthesize"]
+        REG --> RUN["uh analyze (-l low/medium/high/xhigh, -b)"]
+        RUN --> AGT["Pluggable Agents (Claude / Codex / Gemini / OpenCode / Pi)"]
+        AGT --> CHK["Evidence & Schema Check + Independent Review"]
+        CHK --> SYN["uh synthesize"]
+        SYN --> KB["knowledge/ (project, problem, decision, pattern + Learn)"]
+        KB --> VIEW["views/ (comparison, learn, patterns) + index.json"]
+    end
+
+    subgraph Consume["3. Consume Anywhere"]
+        VIEW --> CLI["CLI (uh search / show / learn / guide --json)"]
+        VIEW --> SKL["Cross-Agent Skills (~/.agents/skills/underhoods)"]
+        VIEW --> MCP["Read-Only MCP (uh mcp)"]
+    end
+```
+
+## Use Cases
+
+### 1. Research design trade-offs before building
+
+```bash
+uh search "checkpoint resume" --json          # Find related problems and patterns
+uh learn step-budget                          # Read actionable takeaways & checklists
+uh show smolagents--control-loop-termination  # Check limitations with pinned code links
+```
+
+### 2. Analyze a new repository in the background with your preferred agent & depth
+
+```bash
+uh agent use pi                                         # Switch default backend (auto/claude/codex/gemini/opencode/pi)
+uh add https://github.com/poteto/noodle --analyze -l high -b
+uh jobs logs <id> -f                                    # Follow progress in real time
+uh learn noodle                                         # Read the generated Learn card
+```
+
+### 3. Benchmark multiple projects on one problem and synthesize consensus
+
+```bash
+uh add owner/a owner/b owner/c
+uh analyze a b c --problem state-persistence -j 3 --synthesize
+cat ~/.underhoods/knowledge/views/comparison.md         # Cross-project matrix
+```
+
+### 4. Give every coding agent on your machine access to your knowledge base
+
+```bash
+uh setup                 # Installs Skills for Claude, Codex, Cursor, Gemini, OpenCode, Windsurf, Pi
+uh mcp --install         # Optional: register read-only MCP server with automatic .bak backups
+```
+
+Then ask any agent: *"Check underhoods for how open-source agent frameworks handle control-loop termination and checkpoint recovery before designing our runtime."*
+
 ## Install & Update
 
 Prebuilt binaries are downloaded from GitHub Releases (`latest`) to `~/.local/bin/uh`, with a symlink `~/.local/bin/underhoods -> uh`. **Re-run the same command to update** without overwriting your knowledge base.

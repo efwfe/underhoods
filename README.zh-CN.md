@@ -6,6 +6,67 @@
 
 收集 GitHub 项目，自动归入领域，再用 agent 分析它们的设计。结果存成有出处的知识记录，供你学习，也供其他 agent 查询。
 
+## 架构设计
+
+```mermaid
+flowchart LR
+    subgraph Collect["1. 收集与分类"]
+        GH["GitHub 仓库"] --> ADD["uh add"]
+        ADD --> REG["registry/ + repos/"]
+    end
+
+    subgraph Analyze["2. 分析、复核与综合"]
+        REG --> RUN["uh analyze (-l low/medium/high/xhigh, -b)"]
+        RUN --> AGT["可插拔 Agent (Claude / Codex / Gemini / OpenCode / Pi)"]
+        AGT --> CHK["代码证据校验 + 独立复核"]
+        CHK --> SYN["uh synthesize"]
+        SYN --> KB["knowledge/ (project, problem, decision, pattern + Learn)"]
+        KB --> VIEW["views/ (comparison, learn, patterns) + index.json"]
+    end
+
+    subgraph Consume["3. 多端消费"]
+        VIEW --> CLI["CLI (uh search / show / learn / guide --json)"]
+        VIEW --> SKL["跨 Agent Skill (~/.agents/skills/underhoods)"]
+        VIEW --> MCP["只读 MCP (uh mcp)"]
+    end
+```
+
+## 使用场景（Use Cases）
+
+### 1. 做架构决策前先查成熟开源方案与代价
+
+```bash
+uh search "中断 恢复" --json                    # 查找相关问题与可复用模式
+uh learn step-budget                           # 查看可落地的 Learn 卡片与检查清单
+uh show smolagents--control-loop-termination   # 阅读带源码行号证据的局限分析
+```
+
+### 2. 用指定 Agent 和深度在后台分析新项目
+
+```bash
+uh agent use pi                                         # 切换默认后端（auto/claude/codex/gemini/opencode/pi）
+uh add https://github.com/poteto/noodle --analyze -l high -b
+uh jobs logs <id> -f                                    # 实时跟踪后台分析日志
+uh learn noodle                                         # 阅读生成的 Learn 卡片
+```
+
+### 3. 横向对比多个项目的同一问题并综合共识
+
+```bash
+uh add owner/a owner/b owner/c
+uh analyze a b c --problem state-persistence -j 3 --synthesize
+cat ~/.underhoods/knowledge/views/comparison.md         # 查看跨项目对比矩阵
+```
+
+### 4. 让本机任意 Agent 自动共享本地知识库
+
+```bash
+uh setup                 # 分发 Skill 到 Claude / Codex / Cursor / Gemini / OpenCode / Windsurf / Pi
+uh mcp --install         # 可选：写入只读 MCP 配置（自动生成 .bak 备份）
+```
+
+之后直接问任意 agent：*“先查一下 underhoods 里开源 agent 框架是如何处理循环终止和断点恢复的，再设计我们的方案。”*
+
 ## 安装与接入
 
 默认从 GitHub Releases 的 `latest` 下载预编译二进制并安装到 `~/.local/bin/uh`（同时创建别名软链 `underhoods -> uh`）；**重复执行同一条命令即可更新到最新版本**（不会覆盖你的知识库数据）。分析/复核（`analyze`/`review`/`synthesize`）支持任意 agent CLI，内置 `claude`、`codex`、`gemini`、`opencode`、`pi` 预设，也支持自定义命令。
