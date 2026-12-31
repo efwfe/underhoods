@@ -17,8 +17,7 @@ curl -fsSL https://raw.githubusercontent.com/efwfe/underhoods/main/scripts/insta
 或使用 Homebrew 安装：
 
 ```bash
-brew tap efwfe/underhoods https://github.com/efwfe/underhoods
-brew install efwfe/underhoods/underhoods
+brew install efwfe/tap/underhoods
 uh setup
 ```
 
